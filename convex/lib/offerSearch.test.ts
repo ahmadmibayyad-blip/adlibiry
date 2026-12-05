@@ -17,6 +17,8 @@ import {
   storeType,
   filterStores,
   groupByStore,
+  DAILY_COUNTRIES,
+  DAILY_OFFERS,
   OFFER_COUNTRIES,
   OFFER_IDS,
   OFFERS,
@@ -26,6 +28,7 @@ import {
   researchAdsPerCountry,
   researchUrls,
   searchKey,
+  searchLanguage,
   searchPhrases,
   shortError,
   storeHost,
@@ -45,7 +48,7 @@ describe("Offer Search", () => {
     expect(searchPhrases({ offer: "free_shipping", country: "DE", extra: " hund " })).toEqual(["kostenloser Versand hund", "gratis Versand hund", "versandkostenfrei hund"]);
     expect(searchPhrases({ offer: "percent", country: "US" })).toEqual(["50% off", "40% off", "60% off"]);
     // A country we don't list falls back to English; the user's own phrase wins.
-    expect(searchPhrases({ offer: "free_gift", country: "PL" })).toEqual(["free gift"]);
+    expect(searchPhrases({ offer: "free_gift", country: "GB" })).toEqual(["free gift"]);
     expect(searchPhrases({ offer: "bxgy", country: "SE", custom: "  3 för 2  ", extra: "katt" })).toEqual(["3 för 2 katt"]);
     // Every offer has phrases in every language our countries use.
     for (const id of OFFER_IDS) for (const c of Object.values(OFFER_COUNTRIES)) expect(OFFERS[id].phrases[c.lang].length, `${id} ${c.lang}`).toBeGreaterThan(0);
@@ -170,12 +173,22 @@ describe("Offer Search store details", () => {
     expect(stores.map((s) => s.host)).toEqual(["a.dk", "b.dk", "c.se"]);
   });
 
+  it("searches Finland in Finnish and the Gulf in Arabic, and keeps the daily research on the original offers and countries", () => {
+    expect(searchPhrases({ offer: "percent", country: "fi" })[0]).toBe("50% alennus");
+    expect(searchLanguage("SA")).toBe("Arabic");
+    expect(searchPhrases({ offer: "cod", country: "AE" })[0]).toBe("الدفع عند الاستلام");
+    expect(OFFER_IDS).toEqual(expect.arrayContaining(["half_price", "flash", "cod"]));
+    expect(DAILY_OFFERS).toHaveLength(5);
+    expect(DAILY_COUNTRIES).not.toContain("AE");
+    expect(dailyOfferPhrases("AE")).toHaveLength(5);
+  });
+
   it("shares the daily research out over the countries, every offer in each", () => {
     expect(researchAdsPerCountry(1000, 16)).toBe(63);
     expect(researchAdsPerCountry(50, 16)).toBe(10);
     expect(researchAdsPerCountry(1000, 0)).toBe(0);
     const urls = researchUrls("dk");
-    expect(urls).toHaveLength(OFFER_IDS.length);
+    expect(urls).toHaveLength(DAILY_OFFERS.length);
     expect(decodeURIComponent(urls[2].replace(/\+/g, " "))).toContain('q="gratis fragt"');
   });
 });

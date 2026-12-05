@@ -21,6 +21,7 @@ import {
   catalogueSignals,
   DROPSHIP_APPS,
   sourcingAppsIn,
+  DAILY_COUNTRIES,
   dailyOfferPhrases,
   storeType,
   groupByStore,
@@ -681,7 +682,7 @@ export const dailyResearch = internalAction({
     if (!process.env.APIFY_TOKEN) return { notConfigured: "APIFY_TOKEN isn't set" };
     const total = researchTotal();
     if (!total) return { notConfigured: "OFFER_RESEARCH_ADS is off" };
-    const countries = Object.keys(OFFER_COUNTRIES);
+    const countries = DAILY_COUNTRIES;
     const perCountry = researchAdsPerCountry(total, countries.length);
     const day = new Date().toISOString().slice(0, 10);
     const out = { started: 0, ads: 0, errors: [] as string[] };

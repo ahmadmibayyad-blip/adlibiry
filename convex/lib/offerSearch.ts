@@ -7,8 +7,8 @@ import type { PictureMatch } from "./aliexpress";
 import { offerTags, type OfferKind } from "./offerTags";
 import { bigBrandIn } from "./productMatch";
 
-export type OfferId = "bxgy" | "percent" | "free_shipping" | "free_gift" | "multibuy";
-export type Lang = "en" | "da" | "sv" | "no" | "de" | "nl" | "fr" | "es";
+export type OfferId = "bxgy" | "percent" | "free_shipping" | "free_gift" | "multibuy" | "half_price" | "flash" | "cod";
+export type Lang = "en" | "da" | "sv" | "no" | "de" | "nl" | "fr" | "es" | "fi" | "it" | "pl" | "pt" | "ar";
 
 /** The offers to pick from, and the words people use for them in each language (most common first). */
 /** Each offer's words per language: `phrases` for the search (most common first), `more` for "Find more" (other ones). */
@@ -24,6 +24,11 @@ export const OFFERS: Record<OfferId, { label: string; phrases: Record<Lang, stri
       nl: ["2+1 gratis", "1+1 gratis", "3 halen 2 betalen"],
       fr: ["1 acheté 1 offert", "2 achetés 1 offert", "1+1 offert"],
       es: ["2x1", "3x2", "compra 2 llévate 3"],
+      fi: ["1+1 ilmaiseksi","2+1 ilmaiseksi","3 hinnalla 2"],
+      it: ["1+1 gratis","2+1 gratis","3x2"],
+      pl: ["1+1 gratis","2+1 gratis","3 w cenie 2"],
+      pt: ["leve 2 pague 1","leve 3 pague 2","1+1 grátis"],
+      ar: ["1+1 مجانا","2+1 مجانا","اشتري 2 واحصل على 1 مجانا"],
     },
     more: {
       en: ["2+1 free", "1+1 free", "bogo"],
@@ -34,6 +39,11 @@ export const OFFERS: Record<OfferId, { label: string; phrases: Record<Lang, stri
       nl: ["tijdelijk 1+1", "3 voor 2", "alleen vandaag 1+1"],
       fr: ["2+1 offert", "3 pour 2", "aujourd'hui seulement 1+1"],
       es: ["compra 1 llévate 2", "3 por 2", "solo hoy 2x1"],
+      fi: ["osta 2 saat 1 ilmaiseksi","vain tänään 1+1","osta 1 saat 1 ilmaiseksi"],
+      it: ["compra 2 ricevi 1 gratis","solo oggi 1+1","3 al prezzo di 2"],
+      pl: ["kup 2 dostaniesz 1 gratis","tylko dziś 1+1","3 w cenie 2 promocja"],
+      pt: ["compre 2 leve 3","só hoje 1+1","compre 1 leve 2"],
+      ar: ["اشتري 1 واحصل على 1 مجانا","اليوم فقط 1+1","2 + 1 هدية"],
     },
   },
   percent: {
@@ -47,6 +57,11 @@ export const OFFERS: Record<OfferId, { label: string; phrases: Record<Lang, stri
       nl: ["50% korting", "40% korting", "60% korting"],
       fr: ["-50%", "50% de réduction", "-40%"],
       es: ["50% de descuento", "40% de descuento", "60% de descuento"],
+      fi: ["50% alennus","40% alennus","60% alennus"],
+      it: ["50% di sconto","40% di sconto","60% di sconto"],
+      pl: ["50% rabatu","40% rabatu","60% rabatu"],
+      pt: ["50% de desconto","40% de desconto","60% de desconto"],
+      ar: ["خصم 50%","خصم 40%","خصم 60%"],
     },
     more: {
       en: ["70% off", "up to 50% off", "today only 50% off"],
@@ -57,6 +72,11 @@ export const OFFERS: Record<OfferId, { label: string; phrases: Record<Lang, stri
       nl: ["70% korting", "tot 50% korting", "alleen vandaag 50%"],
       fr: ["-70%", "jusqu'à -50%", "-60%"],
       es: ["70% de descuento", "hasta 50% de descuento", "solo hoy 50%"],
+      fi: ["70% alennus","jopa 50% alennus","vain tänään 50%"],
+      it: ["70% di sconto","fino al 50% di sconto","solo oggi 50%"],
+      pl: ["70% rabatu","do 50% rabatu","tylko dziś 50%"],
+      pt: ["70% de desconto","até 50% de desconto","só hoje 50%"],
+      ar: ["خصم 70%","خصم يصل إلى 50%","اليوم فقط خصم 50%"],
     },
   },
   free_shipping: {
@@ -70,6 +90,11 @@ export const OFFERS: Record<OfferId, { label: string; phrases: Record<Lang, stri
       nl: ["gratis verzending", "gratis bezorging"],
       fr: ["livraison gratuite", "livraison offerte"],
       es: ["envío gratis", "envío gratuito"],
+      fi: ["ilmainen toimitus","ilmainen postitus"],
+      it: ["spedizione gratuita","spedizione gratis"],
+      pl: ["darmowa dostawa","bezpłatna dostawa"],
+      pt: ["envio grátis","portes grátis"],
+      ar: ["شحن مجاني","توصيل مجاني"],
     },
     more: {
       en: ["free shipping today", "free shipping worldwide"],
@@ -80,6 +105,11 @@ export const OFFERS: Record<OfferId, { label: string; phrases: Record<Lang, stri
       nl: ["gratis verzending vandaag", "gratis levering"],
       fr: ["livraison gratuite aujourd'hui", "livraison offerte aujourd'hui"],
       es: ["envío gratis hoy", "envío gratuito hoy"],
+      fi: ["ilmainen toimitus tänään","ilmainen kuljetus"],
+      it: ["spedizione gratuita oggi","consegna gratuita"],
+      pl: ["darmowa dostawa dziś","darmowa wysyłka"],
+      pt: ["envio grátis hoje","entrega grátis"],
+      ar: ["شحن مجاني اليوم","توصيل مجاني لجميع الطلبات"],
     },
   },
   free_gift: {
@@ -93,6 +123,11 @@ export const OFFERS: Record<OfferId, { label: string; phrases: Record<Lang, stri
       nl: ["gratis cadeau"],
       fr: ["cadeau offert"],
       es: ["regalo gratis"],
+      fi: ["ilmainen lahja"],
+      it: ["regalo gratis"],
+      pl: ["darmowy prezent"],
+      pt: ["oferta grátis"],
+      ar: ["هدية مجانية"],
     },
     more: {
       en: ["free gift with every order", "gift included"],
@@ -103,6 +138,11 @@ export const OFFERS: Record<OfferId, { label: string; phrases: Record<Lang, stri
       nl: ["gratis cadeau bij", "cadeau bij je bestelling"],
       fr: ["cadeau gratuit", "un cadeau offert"],
       es: ["regalo con tu pedido", "con regalo"],
+      fi: ["lahja kaupan päälle","ilmainen lahja jokaisen tilauksen mukana"],
+      it: ["regalo incluso","omaggio con ogni ordine"],
+      pl: ["prezent gratis do zamówienia","gratis do każdego zamówienia"],
+      pt: ["brinde grátis","oferta com a sua encomenda"],
+      ar: ["هدية مع كل طلب","هدية مجانية مع الطلب"],
     },
   },
   multibuy: {
@@ -116,6 +156,11 @@ export const OFFERS: Record<OfferId, { label: string; phrases: Record<Lang, stri
       nl: ["meer kopen meer besparen"],
       fr: ["achetez plus économisez plus"],
       es: ["compra más ahorra más"],
+      fi: ["osta enemmän säästä enemmän"],
+      it: ["più compri più risparmi"],
+      pl: ["kup więcej oszczędzaj więcej"],
+      pt: ["compre mais poupe mais"],
+      ar: ["اشتري أكثر ووفر أكثر"],
     },
     more: {
       en: ["the more you buy the more you save", "bundle deal"],
@@ -126,6 +171,110 @@ export const OFFERS: Record<OfferId, { label: string; phrases: Record<Lang, stri
       nl: ["hoe meer hoe voordeliger", "bundel korting"],
       fr: ["plus vous achetez plus vous économisez", "offre groupée"],
       es: ["cuantos más más ahorras", "pack ahorro"],
+      fi: ["mitä enemmän ostat sitä enemmän säästät","pakettitarjous"],
+      it: ["più ne prendi meno paghi","offerta bundle"],
+      pl: ["im więcej kupisz tym taniej","zestaw promocyjny"],
+      pt: ["quanto mais compra mais poupa","pack promocional"],
+      ar: ["كلما اشتريت أكثر وفرت أكثر","عرض الباقة"],
+    },
+  },
+  half_price: {
+    label: "2nd item half price",
+    phrases: {
+      en: ["2nd item half price", "buy one get one half price"],
+      da: ["2. stk halv pris", "køb 2 få halv pris"],
+      sv: ["andra halva priset", "köp 2 halva priset"],
+      no: ["2. halv pris", "kjøp 2 halv pris"],
+      de: ["2. Artikel halber Preis", "zweites Teil halber Preis"],
+      nl: ["2e halve prijs", "tweede halve prijs"],
+      fr: ["2e à moitié prix", "le deuxième à moitié prix"],
+      es: ["2ª unidad a mitad de precio", "segunda unidad al 50%"],
+      fi: ["2. tuote puoleen hintaan", "toinen puoleen hintaan"],
+      it: ["secondo a metà prezzo", "il secondo a metà prezzo"],
+      pl: ["drugi produkt za pół ceny", "2. sztuka za pół ceny"],
+      pt: ["2.ª unidade a metade do preço", "segunda unidade a metade do preço"],
+      ar: ["القطعة الثانية بنصف السعر", "الثانية بنصف الثمن"],
+    },
+    more: {
+      en: ["half price on the second", "50% off the second one"],
+      da: ["halv pris på nr. 2", "2. vare til halv pris"],
+      sv: ["halva priset på nummer 2", "andra varan halva priset"],
+      no: ["halv pris på nr. 2", "andre til halv pris"],
+      de: ["zweites Produkt zum halben Preis", "2. zum halben Preis"],
+      nl: ["tweede voor de helft", "2e artikel halve prijs"],
+      fr: ["2e article à -50%", "deuxième à -50%"],
+      es: ["2ª unidad al 50%", "segunda unidad mitad de precio"],
+      fi: ["toinen tuote -50%", "toinen puoleen hintaan tänään"],
+      it: ["secondo al 50%", "secondo articolo a metà prezzo"],
+      pl: ["druga sztuka -50%", "drugi produkt 50% taniej"],
+      pt: ["segunda unidade -50%", "2.ª unidade com 50% de desconto"],
+      ar: ["القطعة الثانية خصم 50%", "اشتري واحدة والثانية بنصف السعر"],
+    },
+  },
+  flash: {
+    label: "Flash sale",
+    phrases: {
+      en: ["flash sale", "last chance"],
+      da: ["lynudsalg", "sidste chance"],
+      sv: ["blixtrea", "sista chansen"],
+      no: ["lynsalg", "siste sjanse"],
+      de: ["Blitzangebot", "letzte Chance"],
+      nl: ["flitsaanbieding", "laatste kans"],
+      fr: ["vente flash", "dernière chance"],
+      es: ["oferta flash", "última oportunidad"],
+      fi: ["flash-ale", "viimeinen mahdollisuus"],
+      it: ["offerta lampo", "ultima occasione"],
+      pl: ["wyprzedaż błyskawiczna", "ostatnia szansa"],
+      pt: ["venda relâmpago", "última oportunidade"],
+      ar: ["تخفيضات سريعة", "الفرصة الأخيرة"],
+    },
+    more: {
+      en: ["ends tonight", "sale ends today"],
+      da: ["slutter i aften", "udsalget slutter i dag"],
+      sv: ["slutar ikväll", "rean slutar idag"],
+      no: ["slutter i kveld", "salget slutter i dag"],
+      de: ["endet heute", "Sale endet heute"],
+      nl: ["eindigt vanavond", "actie eindigt vandaag"],
+      fr: ["se termine ce soir", "fin des soldes aujourd'hui"],
+      es: ["termina esta noche", "la oferta termina hoy"],
+      fi: ["päättyy tänään", "alennus päättyy tänään"],
+      it: ["finisce stasera", "l'offerta termina oggi"],
+      pl: ["kończy się dziś", "promocja kończy się dziś"],
+      pt: ["termina hoje", "a promoção termina hoje"],
+      ar: ["ينتهي الليلة", "ينتهي العرض اليوم"],
+    },
+  },
+  cod: {
+    label: "Cash on delivery",
+    phrases: {
+      en: ["cash on delivery", "pay on delivery"],
+      da: ["betal ved levering", "efterkrav"],
+      sv: ["betala vid leverans", "postförskott"],
+      no: ["betal ved levering", "oppkrav"],
+      de: ["Zahlung bei Lieferung", "Nachnahme"],
+      nl: ["betalen bij levering", "rembours"],
+      fr: ["paiement à la livraison", "payez à la livraison"],
+      es: ["pago contra reembolso", "paga al recibir"],
+      fi: ["maksu toimituksen yhteydessä", "postiennakko"],
+      it: ["pagamento alla consegna", "contrassegno"],
+      pl: ["płatność przy odbiorze", "za pobraniem"],
+      pt: ["pagamento na entrega", "pague na entrega"],
+      ar: ["الدفع عند الاستلام", "ادفع عند الاستلام"],
+    },
+    more: {
+      en: ["COD available", "cash on delivery available"],
+      da: ["kontant ved levering", "betal når du modtager"],
+      sv: ["kontant vid leverans", "betala när du får varan"],
+      no: ["kontant ved levering", "betal når du mottar"],
+      de: ["Barzahlung bei Lieferung", "bezahle bei Erhalt"],
+      nl: ["contant bij levering", "betaal bij ontvangst"],
+      fr: ["règlement à la livraison", "payez à la réception"],
+      es: ["contrareembolso disponible", "paga cuando lo recibas"],
+      fi: ["maksa vastaanotettaessa", "maksu kotiovella"],
+      it: ["paga alla consegna", "pagamento in contanti alla consegna"],
+      pl: ["zapłać przy odbiorze", "płatność gotówką przy odbiorze"],
+      pt: ["pague à entrega", "pagamento à cobrança"],
+      ar: ["الدفع نقدا عند التسليم", "ادفع عند وصول الطلب"],
     },
   },
 };
@@ -154,7 +303,12 @@ export const OFFER_COUNTRIES: Record<string, { name: string; lang: Lang }> = {
   IE: { name: "Ireland", lang: "en" },
   AU: { name: "Australia", lang: "en" },
   CA: { name: "Canada", lang: "en" },
-  FI: { name: "Finland", lang: "en" },
+  FI: { name: "Finland", lang: "fi" },
+  IT: { name: "Italy", lang: "it" },
+  PL: { name: "Poland", lang: "pl" },
+  PT: { name: "Portugal", lang: "pt" },
+  AE: { name: "United Arab Emirates", lang: "ar" },
+  SA: { name: "Saudi Arabia", lang: "ar" },
 };
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -184,10 +338,14 @@ export function searchPhrases(input: { offer?: OfferId; country: string; extra?:
   return offer.phrases[lang].slice(0, 3).map((p) => clean(`${p} ${extra}`));
 }
 
+/** What the daily research and the Meta API import cover: the original offers and countries, so new options for manual searches don't change the daily spend. */
+export const DAILY_OFFERS: OfferId[] = ["bxgy", "percent", "free_shipping", "free_gift", "multibuy"];
+export const DAILY_COUNTRIES = ["DK", "SE", "NO", "DE", "AT", "CH", "NL", "BE", "FR", "ES", "US", "GB", "IE", "AU", "CA", "FI"];
+
 /** The daily free import (metaAdLibrary.ts): each offer's most common phrase in the country's language. */
 export function dailyOfferPhrases(country: string): { offer: OfferId; phrase: string }[] {
   const lang = OFFER_COUNTRIES[country.toUpperCase()]?.lang ?? "en";
-  return OFFER_IDS.map((offer) => ({ offer, phrase: OFFERS[offer].phrases[lang][0] }));
+  return DAILY_OFFERS.map((offer) => ({ offer, phrase: OFFERS[offer].phrases[lang][0] }));
 }
 
 /** The cache key: the same search within a few hours is answered from the last one, for everyone. */
@@ -416,6 +574,9 @@ const OFFER_KINDS: Record<OfferId, OfferKind[]> = {
   free_shipping: ["free_shipping"],
   free_gift: ["free_gift"],
   multibuy: ["xfory", "bxgy", "percent"],
+  half_price: [],
+  flash: ["urgency"],
+  cod: [],
 };
 const words = (t: string) => ` ${t.toLowerCase().normalize("NFC").replace(/[^\p{L}\p{N}%+]+/gu, " ").trim()} `;
 
@@ -540,7 +701,7 @@ export function bestSupplierMatch(matches: PictureMatch[]): PictureMatch | undef
   return cheapest[Math.floor((cheapest.length - 1) / 2)];
 }
 
-const LANGUAGE_NAMES: Record<Lang, string> = { en: "English", da: "Danish", sv: "Swedish", no: "Norwegian", de: "German", nl: "Dutch", fr: "French", es: "Spanish" };
+const LANGUAGE_NAMES: Record<Lang, string> = { en: "English", da: "Danish", sv: "Swedish", no: "Norwegian", de: "German", nl: "Dutch", fr: "French", es: "Spanish", fi: "Finnish", it: "Italian", pl: "Polish", pt: "Portuguese", ar: "Arabic" };
 /** The language a country's Offer Search uses, by name ("German"), or undefined for a country we don't search. */
 export function searchLanguage(country: string): string | undefined {
   const c = OFFER_COUNTRIES[country.toUpperCase()];
