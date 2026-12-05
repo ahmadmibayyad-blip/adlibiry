@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ConvexError } from "convex/values";
 import { useAction, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { Code2, Copy, Download, ExternalLink, Eye, ImageIcon, ImageUp, Monitor, ShoppingBag, Smartphone, Trash2, Undo2, Wand2, X } from "lucide-react";
+import { Code2, Copy, CopyCheck, Download, ExternalLink, Eye, ImageIcon, ImageUp, Monitor, ShoppingBag, Smartphone, Trash2, Undo2, Wand2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api.js";
 import type { Id } from "@/convex/_generated/dataModel.d.ts";
@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input.tsx";
 import { Spinner } from "@/components/ui/spinner.tsx";
 import LinkScreenshot from "@/components/LinkScreenshot.tsx";
 import PageProducts, { type PickedProduct } from "./PageProducts.tsx";
+import LaunchStarter from "@/pages/dashboard/launches/_components/LaunchStarter.tsx";
 import ConfirmAction from "@/components/ConfirmAction.tsx";
 import { errorMessage } from "@/lib/errorMessage.ts";
 import { pastedImage, screenshotParts, type ScreenshotPart } from "@/lib/screenshotParts.ts";
@@ -22,7 +23,7 @@ import { cn } from "@/lib/utils.ts";
 
 type PageView = NonNullable<FunctionReturnType<typeof api.screenPages.get>>;
 
-export default function PageBuilderPage() {
+function LandingBuilder() {
   const create = useAction(api.screenPagesAi.create);
   const mine = useQuery(api.screenPages.mine, {});
   const [params, setParams] = useSearchParams();
@@ -74,9 +75,9 @@ export default function PageBuilderPage() {
   return (
     <div className="max-w-6xl mx-auto px-4 py-6 space-y-6" onPaste={(e) => void pick(pastedImage(e))}>
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Wand2 className="w-6 h-6 text-primary" /> Screenshot to page
-        </h1>
+        <h2 className="text-xl font-bold flex items-center gap-2">
+          <Wand2 className="w-5 h-5 text-primary" /> Screenshot to page
+        </h2>
         <p className="text-sm text-muted-foreground mt-1">
           Upload a screenshot of a landing or product page you like, or paste its link. The AI builds it as one HTML page with Tailwind that you can preview, change in your own words and
           download, or publish it to your Shopify store as its own page. Photos are matching free stock photos from Pexels: swap in your own product photos.
@@ -443,6 +444,64 @@ function Result({ page, onRemoved }: { page: PageView; onRemoved: () => void }) 
           </Button>
         </form>
       ) : null}
+    </div>
+  );
+}
+
+type Mode = "landing" | "product" | "store";
+const MODES: { id: Mode; label: string; icon: typeof Wand2; text: string }[] = [
+  { id: "landing", label: "Landing page", icon: Wand2, text: "One HTML page from a screenshot or link, published to your store as a page." },
+  { id: "product", label: "Product page", icon: ShoppingBag, text: "A real product in your Shopify store, with its page written for it, from a product link." },
+  { id: "store", label: "Full store clone", icon: CopyCheck, text: "A whole store built like another one: its layout, colors and fonts, with text and photos made for your product." },
+];
+
+/** Page Builder: a landing page from a screenshot, a product page from a link, or a full store built like another store (Launch). */
+export default function PageBuilderPage() {
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("mode");
+  const mode: Mode = MODES.some((m) => m.id === asked) ? (asked as Mode) : "landing";
+  const current = MODES.find((m) => m.id === mode)!;
+  return (
+    <div>
+      <div className="max-w-6xl mx-auto px-4 pt-6 space-y-3">
+        <h1 className="text-2xl font-bold">Builder</h1>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="What to build">
+          {MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              aria-pressed={mode === m.id}
+              onClick={() => {
+                const next = new URLSearchParams(params);
+                if (m.id === "landing") next.delete("mode");
+                else next.set("mode", m.id);
+                setParams(next);
+              }}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 min-h-10 sm:min-h-0 text-sm transition",
+                mode === m.id ? "border-primary bg-primary/10 text-foreground font-medium" : "border-border text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <m.icon className="w-4 h-4" /> {m.label}
+            </button>
+          ))}
+        </div>
+        <p className="text-sm text-muted-foreground">{current.text}</p>
+      </div>
+      {mode === "landing" ? (
+        <LandingBuilder />
+      ) : (
+        <div className="max-w-6xl mx-auto px-4 py-6 space-y-4">
+          <LaunchStarter key={mode} show={mode === "product" ? "link" : "mirror"} />
+          <p className="text-sm text-muted-foreground">
+            Needs your Shopify store and a Pro plan. Everything you build here is listed, with its ad kit, under{" "}
+            <Link to="/dashboard/launch" className="text-primary hover:underline">
+              your launches
+            </Link>
+            .
+          </p>
+        </div>
+      )}
     </div>
   );
 }

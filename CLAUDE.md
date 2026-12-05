@@ -45,6 +45,10 @@ Vercel runs `convex deploy` on every push to `main`, so merging a PR ships both 
   `src/main.tsx` picks `ClonerApp.tsx` (routes `/launch`, `/page-builder`, own shell `pages/cloner/ClonerLayout.tsx`) when `isClonerHost()`; locally try
   it with `?shell=cloner` (remembered for the tab, `?shell=main` off). The pages are the dashboard's own: `/dashboard/launch` and `/dashboard/page-builder`
   links map to the short paths, every other `/dashboard/...` link opens on the main site (`MainSiteRedirect`). The main dashboard keeps both pages too.
+- Builder (`/dashboard/page-builder`, `?mode=landing|product|store`; `page-builder/page.tsx`): three tabs. Landing page = Screenshot to page (below);
+  Product page = Launch's "Launch from a link" and Full store clone = Launch's "Mirror a page", both the shared `launches/_components/LaunchStarter.tsx`
+  (`show="link"|"mirror"`; the Launch page shows both). They need the Shopify store and Pro, and their results are on the Launch page. Shopify's
+  return after connecting from the Builder lands on `/launch/shopify-callback`; the page to mirror is kept in sessionStorage and filled in again there.
 - `vercel.json`: a host-conditional rewrite sends `/` on that host to the app (not the landing page) and adds `X-Robots-Tag: noindex`.
 - Sign-in and Shopify return to the site they started on: Convex Auth `callbacks.redirect` and `shopifyApp.startInstall({ origin })` use `convex/lib/siteOrigins.ts`
   (only the main site `SITE_URL` and `CLONER_URL`, default https://clone.adspypro.net; never another host). Google and Shopify call back to `.convex.site`, so
