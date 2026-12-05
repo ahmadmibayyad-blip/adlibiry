@@ -4,8 +4,11 @@ import { describe, expect, it } from "vitest";
 // vercel.json sends every path to the app (app.html) except those its rewrite lists; on Vercel
 // that rewrite wins over files in public/, so a public folder or file missing from the list is
 // served as the app's HTML (e.g. /actors/maya.jpg, which fal must fetch as a photo).
-const config = JSON.parse(readFileSync("vercel.json", "utf8")) as { rewrites: { source: string; destination: string }[] };
-const appRewrite = config.rewrites.find((r) => r.destination === "/app.html");
+// The catch-all is the app rewrite with no `has` condition; host-only rules (clone.adspypro.net's "/") are separate.
+const config = JSON.parse(readFileSync("vercel.json", "utf8")) as {
+  rewrites: { source: string; destination: string; has?: unknown[] }[];
+};
+const appRewrite = config.rewrites.find((r) => r.destination === "/app.html" && !r.has);
 
 describe("vercel.json", () => {
   it("serves every public file and folder as itself, not as the app", () => {
