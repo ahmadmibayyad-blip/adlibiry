@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useHistoryState } from "@/hooks/use-history-state.ts";
 import { useAction, useMutation, useQuery } from "convex/react";
-import { Bookmark, BookmarkCheck, Clock, ExternalLink, Eye, FolderPlus, Layers, Radar, Search, ShoppingBag, Users } from "lucide-react";
+import { Bookmark, BookmarkCheck, Clock, ExternalLink, Eye, FolderPlus, Layers, Radar, Search, ShoppingBag, TrendingUp, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api.js";
 import type { Id } from "@/convex/_generated/dataModel.d.ts";
-import { adLibrarySearchUrl, filterStores, OFFER_COUNTRIES, shortProductName, type FoundProduct, type FoundStore, type StoreSort, type StoreType, inventedName } from "@/convex/lib/offerSearch.ts";
+import { adLibrarySearchUrl, filterStores, OFFER_COUNTRIES, shortProductName, storeTrend, type FoundProduct, type FoundStore, type StoreSort, type StoreType, inventedName } from "@/convex/lib/offerSearch.ts";
 import type { PictureMatch } from "@/convex/lib/aliexpress.ts";
 import AddToCollection from "@/components/AddToCollection.tsx";
 import FilterSelect from "@/components/FilterSelect.tsx";
@@ -131,6 +131,7 @@ export function StoreResults({ stores, country, showCountry, pictures }: { store
           options={[
             ...(pictures ? [{ value: "match", label: "Best picture match" }] : []),
             ...(scored ? [{ value: "dropship", label: "Most likely dropshipper" }] : []),
+            { value: "scaling", label: "Scaling fastest" },
             { value: "ads", label: "Most ads" },
             { value: "days", label: "Longest running" },
             ...(hasReach ? [{ value: "reach", label: "Biggest EU reach" }] : []),
@@ -180,6 +181,7 @@ function StoreCard({
 }) {
   const storeUrl = `https://${s.host}${s.productPaths[0] ?? ""}`;
   const spend = spendFromReach(s.reach, cpm);
+  const trend = storeTrend(s);
   return (
     <div className="min-w-0 rounded-xl border border-border bg-card p-4 space-y-3">
       <div className="flex items-start justify-between gap-2">
@@ -196,6 +198,12 @@ function StoreCard({
             </Badge>
           ) : null}
           {s.match !== undefined ? <Badge variant="outline">{s.match}% picture match</Badge> : null}
+          {trend.isNew ? <Badge variant="outline">New</Badge> : null}
+          {trend.scaling ? (
+            <Badge variant="outline" className="gap-1" title="New ads, cloned ads, reach and ad count together">
+              <TrendingUp className="w-3 h-3" /> Scaling
+            </Badge>
+          ) : null}
           {s.dropship?.likely ? (
             <Badge className="gap-1">
               <Radar className="w-3 h-3" /> {(s.dropship.type && TYPE_LABEL[s.dropship.type]) || "Likely dropshipper"}
@@ -212,6 +220,7 @@ function StoreCard({
         <span className="inline-flex items-center gap-1">
           <Layers className="w-3.5 h-3.5" /> {s.ads} {s.ads === 1 ? "ad" : "ads"}
           {s.copies > s.ads ? ` (${s.copies} versions)` : ""}
+          {s.freshAds ? ` · ${s.freshAds} new in 2 weeks` : ""}
         </span>
         {s.oldestDays > 0 ? (
           <span className="inline-flex items-center gap-1">

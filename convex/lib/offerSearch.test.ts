@@ -28,7 +28,9 @@ import {
   researchAdsPerCountry,
   researchUrls,
   searchKey,
+  scalingScore,
   searchLanguage,
+  storeTrend,
   searchPhrases,
   shortError,
   storeHost,
@@ -302,6 +304,47 @@ describe("shortError", () => {
     expect(merged.map((s) => [s.host, s.ads, s.copies])).toEqual([["a.nl", 5, 5], ["b.nl", 1, 1]]);
     expect(merged[0].offers).toEqual([{ label: "Buy 2 get 1", count: 3 }, { label: "Limited time", count: 1 }]);
     expect(mergeStores([st("a.nl", 2)], [st("b.nl", 1)], 1).map((s) => s.host)).toEqual(["a.nl"]);
+  });
+
+  it("scores how fast a store is scaling: new ads, clones, reach and ad count; old ads only lose points", () => {
+    const st = (o: Partial<FoundStore>): FoundStore => ({ ...base, host: "x.nl", ...o });
+    // 6 new ads in 2 weeks, cloned twice over, 50k reach: scaling.
+    const hot = st({ ads: 8, copies: 14, reach: 50_000, oldestDays: 20, freshAds: 6 });
+    expect(scalingScore(hot)).toBe(12 + 6 + 12 + 8);
+    expect(storeTrend(hot)).toEqual({ isNew: true, scaling: true, stale: false });
+    // 20 ads that all started over six months ago and nothing new: stale, not scaling.
+    const old = st({ ads: 20, copies: 20, oldestDays: 400 });
+    expect(scalingScore(old)).toBe(0);
+    expect(storeTrend(old)).toEqual({ isNew: false, scaling: false, stale: true });
+    // A single young ad is not "new" yet; one ad can't scale.
+    expect(storeTrend(st({ ads: 1, copies: 1, oldestDays: 5, freshAds: 1 }))).toEqual({ isNew: false, scaling: false, stale: false });
+    // Without reach (outside the EU) five new ads and clones are enough.
+    expect(storeTrend(st({ ads: 10, copies: 15, oldestDays: 30, freshAds: 5 })).scaling).toBe(true);
+  });
+
+  it("sorts the scaling stores first, and within a store type by scaling before reach", () => {
+    const st = (host: string, o: Partial<FoundStore>): FoundStore => ({ ...base, host, ads: 5, copies: 5, dropship: { score: 2, likely: true, type: "niche", reasons: [] }, ...o });
+    const stores = [st("old.nl", { oldestDays: 300, reach: 900_000 }), st("hot.nl", { oldestDays: 10, freshAds: 5, reach: 2_000 })];
+    expect(filterStores(stores, { sort: "scaling" }).map((s) => s.host)).toEqual(["hot.nl", "old.nl"]);
+    expect(filterStores(stores, { sort: "dropship" }).map((s) => s.host)).toEqual(["hot.nl", "old.nl"]);
+  });
+
+  it("counts new ads per store, and adds them up when more stores are found", () => {
+    const ad = (id: string, daysAgo: number) => ({ id, pageName: "P", link: "https://hot.dk/products/a", headline: "", body: "", startMs: NOW - daysAgo * DAY, copies: 1 });
+    const [store] = groupByStore([ad("1", 2), ad("2", 14), ad("3", 15), ad("4", 90)], NOW);
+    expect(store.freshAds).toBe(2);
+    expect(groupByStore([ad("5", 60)], NOW)[0]).not.toHaveProperty("freshAds");
+    const merged = mergeStores([{ ...base, host: "a.nl", freshAds: 2 }], [{ ...base, host: "a.nl", freshAds: 3 }]);
+    expect(merged[0].freshAds).toBe(5);
+  });
+
+  it("skips ads that link to marketplaces, big retailers, software and social pages", () => {
+    for (const link of ["https://www.amazon.de/dp/B0", "https://amazon.co.uk/x", "https://www.ebay.com/itm/1", "https://nl.aliexpress.com/item/1", "https://www.temu.com/x", "https://www.zalando.nl/", "https://www.shopify.com/free-trial", "https://www.booking.com/hotel", "https://linktr.ee/x", "https://wa.me/4512345678"]) {
+      expect(storeHost(link), link).toBeNull();
+    }
+    // A store whose name merely contains a blocked word is kept.
+    expect(storeHost("https://myamazonfinds.com/products/x")).toBe("myamazonfinds.com");
+    expect(storeHost("https://primitivtlab.dk/")).toBe("primitivtlab.dk");
   });
 
   it("puts likely dropshippers first by type, then by reach", () => {

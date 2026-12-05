@@ -495,8 +495,9 @@ export function toSearchAd(it: Json): SearchAd | null {
   };
 }
 
-/** Hosts an ad can link to that aren't the advertiser's store. */
-const NOT_A_STORE = /(^|\.)(facebook\.com|fb\.me|fb\.com|instagram\.com|messenger\.com|wa\.me|whatsapp\.com|youtube\.com|tiktok\.com|linktr\.ee|bit\.ly|google\.com|apple\.com|play\.google\.com)$/i;
+/** Hosts an ad can link to that aren't the advertiser's store: social and link pages, app stores, marketplaces, big retailers,
+ * and software, travel and media advertisers that are never a dropshipper (they showed up among real results as noise). */
+const NOT_A_STORE = /(^|\.)(facebook\.com|fb\.me|fb\.com|instagram\.com|messenger\.com|wa\.me|whatsapp\.com|youtube\.com|youtu\.be|tiktok\.com|linktr\.ee|bit\.ly|google\.com|apple\.com|play\.google\.com|t\.me|telegram\.org|snapchat\.com|pinterest\.com|linkedin\.com|twitter\.com|x\.com|beacons\.ai|taplink\.cc|lnk\.bio|carrd\.co|solo\.to|typeform\.com|forms\.gle|calendly\.com|shopify\.com|wix\.com|squarespace\.com|canva\.com|hubspot\.com|spotify\.com|netflix\.com|booking\.com|airbnb\.com|uber\.com|tripadvisor\.com|amazon\.[a-z.]{2,6}|ebay\.[a-z.]{2,6}|aliexpress\.[a-z.]{2,6}|alibaba\.com|temu\.com|shein\.[a-z.]{2,6}|etsy\.com|walmart\.com|wish\.com|zalando\.[a-z.]{2,6}|ikea\.com|wayfair\.[a-z.]{2,6})$/i;
 
 export function storeHost(link: string): string | null {
   try {
@@ -555,6 +556,8 @@ export type FoundStore = {
   defaultVendor?: boolean;
   /** Dropshipping apps seen on its home page (reviews imported from AliExpress, parcel tracking, sourcing apps). */
   apps?: string[];
+  /** Ads that started in the last FRESH_DAYS days: a store adding ads is scaling; searches from before this don't have it. */
+  freshAds?: number;
   /** The ads counted for it (ids), so "Find more" doesn't count one twice. */
   adIds?: string[];
   /** A product search (Who else sells this): how much its ad pictures look like the product photo, 0-100. */
@@ -724,6 +727,7 @@ export function mergeStores(first: FoundStore[], more: FoundStore[], max = 80): 
     if (m.adIds) s.adIds = [...(s.adIds ?? []), ...m.adIds].slice(0, MAX_AD_IDS);
     s.oldestDays = Math.max(s.oldestDays, m.oldestDays);
     if (m.reach) s.reach = (s.reach ?? 0) + m.reach;
+    if (m.freshAds) s.freshAds = (s.freshAds ?? 0) + m.freshAds;
     for (const o of m.offers) {
       const have = s.offers.find((x) => x.label === o.label);
       if (have) have.count += o.count;
@@ -792,7 +796,36 @@ export function readShopifyProduct(json: unknown, host: string, handle: string):
   };
 }
 
-export type StoreSort = "ads" | "days" | "reach" | "dropship" | "match";
+/** An ad this young counts as new. */
+export const FRESH_DAYS = 14;
+const NEW_STORE_DAYS = 21;
+const STALE_DAYS = 180;
+export const SCALING_FROM = 25;
+
+/**
+ * How fast a store looks to be scaling, from what the search saw: new ads (started in the last two weeks), clones of its ads
+ * (Meta's duplicate copies, which a winner gets), EU reach (log scale) and how many ads it runs. A store whose ads are all
+ * older than six months loses points. About 0-58; SCALING_FROM or more counts as scaling.
+ */
+export function scalingScore(s: Pick<FoundStore, "ads" | "copies" | "reach" | "oldestDays" | "freshAds">): number {
+  const fresh = Math.min(s.freshAds ?? 0, 10) * 2;
+  const clones = Math.min(Math.max(0, s.copies - s.ads), 10);
+  const reach = s.reach && s.reach > 0 ? Math.min(Math.floor(Math.log10(s.reach)) * 3, 18) : 0;
+  const ads = Math.min(s.ads, 10);
+  const stale = s.oldestDays > STALE_DAYS && !s.freshAds ? 10 : 0;
+  return Math.max(0, fresh + clones + reach + ads - stale);
+}
+
+/** Flags for a store card: New (its oldest ad is under three weeks old, with 2+ ads), Scaling, Stale (old ads only, none new). */
+export function storeTrend(s: Pick<FoundStore, "ads" | "copies" | "reach" | "oldestDays" | "freshAds">): { isNew: boolean; scaling: boolean; stale: boolean } {
+  return {
+    isNew: s.oldestDays > 0 && s.oldestDays <= NEW_STORE_DAYS && s.ads >= 2,
+    scaling: scalingScore(s) >= SCALING_FROM,
+    stale: s.oldestDays > STALE_DAYS && !s.freshAds,
+  };
+}
+
+export type StoreSort = "ads" | "days" | "reach" | "dropship" | "match" | "scaling";
 export type StoreFilter = { shopifyOnly?: boolean; likelyOnly?: boolean; sameProduct?: boolean; type?: StoreType; minAds?: number; minDays?: number; country?: string; sort?: StoreSort };
 
 // Likely dropshippers first: hero, niche, general (and likely ones from before store types), then the rest.
@@ -805,7 +838,8 @@ export function filterStores(stores: FoundStore[], f: StoreFilter): FoundStore[]
     (s) => (!f.shopifyOnly || s.shopify) && (!f.likelyOnly || s.dropship?.likely) && (!f.type || s.dropship?.type === f.type) && (!f.sameProduct || (s.match ?? 0) >= SAME_PRODUCT_MATCH) && s.ads >= (f.minAds ?? 0) && s.oldestDays >= (f.minDays ?? 0) && (!f.country || s.country === f.country),
   );
   if (f.sort === "match") return out.sort((a, b) => (b.match ?? -1) - (a.match ?? -1) || b.ads - a.ads);
-  if (f.sort === "dropship") return out.sort((a, b) => typeRank(a) - typeRank(b) || (b.reach ?? 0) - (a.reach ?? 0) || b.ads - a.ads);
+  if (f.sort === "scaling") return out.sort((a, b) => scalingScore(b) - scalingScore(a) || (b.reach ?? 0) - (a.reach ?? 0) || b.ads - a.ads);
+  if (f.sort === "dropship") return out.sort((a, b) => typeRank(a) - typeRank(b) || scalingScore(b) - scalingScore(a) || (b.reach ?? 0) - (a.reach ?? 0) || b.ads - a.ads);
   if (f.sort === "days") return out.sort((a, b) => b.oldestDays - a.oldestDays || b.ads - a.ads);
   if (f.sort === "reach") return out.sort((a, b) => (b.reach ?? 0) - (a.reach ?? 0) || b.ads - a.ads);
   return out.sort((a, b) => b.ads - a.ads || b.copies - a.copies || b.oldestDays - a.oldestDays);
@@ -842,6 +876,7 @@ export function groupByStore(ads: SearchAd[], now = Date.now()): FoundStore[] {
       }
     }
     const reach = g.ads.reduce((n, a) => n + (a.reach ?? 0), 0);
+    const freshAds = g.ads.filter((a) => a.startMs && days(a) <= FRESH_DAYS).length;
     return {
       host,
       advertisers: [...new Set(g.ads.map((a) => a.pageName))].slice(0, 3),
@@ -853,6 +888,7 @@ export function groupByStore(ads: SearchAd[], now = Date.now()): FoundStore[] {
       offers: [...offerCount.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count).slice(0, 5),
       productPaths: [...paths.entries()].sort((a, b) => b[1] - a[1]).map(([p]) => p).slice(0, 5),
       ...(reach > 0 ? { reach } : {}),
+      ...(freshAds > 0 ? { freshAds } : {}),
       sample: sample.slice(0, 3).map((x) => ({ id: x.ad.id, headline: x.ad.headline || x.ad.body.split("\n")[0].slice(0, 120), ...(x.ad.image ? { image: x.ad.image } : {}), days: x.days, offers: x.offers.slice(0, 3) })),
     };
   });
