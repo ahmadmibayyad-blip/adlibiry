@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils.ts";
 // The shell of the separate Launch + Page Builder site (src/ClonerApp.tsx): the same accounts and backend as the main dashboard.
 const NAV = [
   { href: "/launch", label: "Launch a store", icon: Rocket },
-  { href: "/page-builder", label: "Page Builder", icon: Wand2 },
+  { href: "/page-builder", label: "Builder", icon: Wand2 },
 ];
 
 export default function ClonerLayout() {
