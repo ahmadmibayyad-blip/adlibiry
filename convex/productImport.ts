@@ -126,6 +126,7 @@ async function readProduct(u: URL, usdRates: Record<string, number>): Promise<Im
       imageUrl: images[0] ?? "",
       images: images.slice(1),
       ...(api?.cost ? { cost: api.cost } : {}),
+      ...(api?.videoUrl ? { videoUrl: api.videoUrl } : {}),
     };
   }
   const p = html ? fromProductHtml(html, url, usdRates) : null;
@@ -148,6 +149,7 @@ export const save = internalMutation({
       price: v.optional(v.number()),
       cost: v.optional(v.number()),
       shownPrice: v.optional(v.object({ amount: v.number(), currency: v.string() })),
+      videoUrl: v.optional(v.string()),
     }),
   },
   handler: async (ctx, args): Promise<Id<"importedProducts"> | null> => {

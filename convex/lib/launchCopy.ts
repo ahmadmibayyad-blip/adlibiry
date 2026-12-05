@@ -25,6 +25,8 @@ export type LaunchProduct = {
   category: string;
   imageUrl: string;
   images?: string[];
+  /** The supplier's product video (https .mp4), added to the product's media. */
+  videoUrl?: string;
   price?: number;
   cost?: number;
   supplierMatches?: { title: string; price: number; orders?: number; rating?: number }[];
@@ -284,7 +286,10 @@ export function launchProductInput(
         ...(o.cost ? { inventoryItem: { cost: o.cost.toFixed(2), tracked: false } } : {}),
       },
     ],
-    files: images.map((u, i) => ({ originalSource: u, contentType: "IMAGE", alt: i === 0 ? title.slice(0, 200) : `${title.slice(0, 180)} ${i + 1}` })),
+    files: [
+      ...images.map((u, i) => ({ originalSource: u, contentType: "IMAGE", alt: i === 0 ? title.slice(0, 200) : `${title.slice(0, 180)} ${i + 1}` })),
+      ...(p.videoUrl ? [{ originalSource: p.videoUrl, contentType: "VIDEO", alt: `${title.slice(0, 190)} video` }] : []),
+    ],
     metafields: [
       { namespace: "adspy", key: "page", type: "json", value: JSON.stringify({ subtitle: c.subtitle, benefits: c.benefits, faq: c.faq, proof: proofLine(p) ?? null }) },
       // Our theme's product page shows these, labelled as reviews from the supplier's buyers (lib/supplierReviews.ts).

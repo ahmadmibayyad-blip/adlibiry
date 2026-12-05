@@ -1238,6 +1238,7 @@ export default defineSchema({
     price: v.optional(v.number()),    // the page's selling price, USD
     cost: v.optional(v.number()),     // the supplier's price, USD (AliExpress)
     shownPrice: v.optional(v.object({ amount: v.number(), currency: v.string() })), // as the store shows it (Shopify stores)
+    videoUrl: v.optional(v.string()), // the AliExpress listing's product video (https .mp4), added to the Shopify product
     createdAt: v.string(),
   })
     .index("by_user", ["userId"])
