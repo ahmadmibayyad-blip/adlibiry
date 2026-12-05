@@ -71,6 +71,26 @@ describe("Offer Search page", () => {
     expect(screen.getByText("Comparing each store's ad pictures with the product photo…")).toBeInTheDocument();
   });
 
+  it("searches the made-up names of the best stores' products to find other sellers", async () => {
+    start.mockClear();
+    state.search = done({
+      stores: [{
+        host: "relivex.nl", advertisers: ["ReliveX"], ads: 3, copies: 3, oldestDays: 9, offers: [], productPaths: [], sample: [],
+        shopify: true, dropship: { score: 4, likely: true, type: "hero", reasons: [] },
+        products: [{ handle: "v", url: "https://relivex.nl/products/v", title: "PowerVest™ compressie vest" }],
+      }],
+    });
+    show();
+    expect(screen.getByText(/Searches PowerVest in Netherlands/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Find other sellers of these products" }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith({ country: "NL", keywords: ["PowerVest"] }));
+  });
+
+  it("has no other-sellers button when no store has a made-up product name", () => {
+    show();
+    expect(screen.queryByRole("button", { name: /other sellers/ })).toBeNull();
+  });
+
   it("has no Find more for the user's own words", () => {
     state.search = done({ offer: undefined });
     show();
