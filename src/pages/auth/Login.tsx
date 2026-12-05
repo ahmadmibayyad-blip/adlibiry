@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
 import { usePageMeta } from "@/hooks/use-page-meta.ts";
+import { homePath, isClonerHost } from "@/lib/cloner.ts";
 
 type Flow = "signIn" | "signUp";
 
@@ -24,7 +25,7 @@ export default function LoginPage() {
   usePageMeta(flow === "signIn" ? "Sign in" : "Create your account", "Sign in to AdSpy Pro, or create a free account to search winning products and running ads.");
 
   useEffect(() => {
-    if (isAuthenticated) navigate("/dashboard", { replace: true });
+    if (isAuthenticated) navigate(homePath(), { replace: true });
   }, [isAuthenticated, navigate]);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -41,7 +42,7 @@ export default function LoginPage() {
     try {
       // Accounts live on the AdSpy Pro backend (convex/adspyAuth.ts).
       await signIn("adspypro", form);
-      navigate("/dashboard", { replace: true });
+      navigate(homePath(), { replace: true });
     } catch (err) {
       const message = err instanceof ConvexError ? (err.data as { message?: string })?.message : undefined;
       setError(
@@ -128,7 +129,8 @@ function GoogleSignIn({ onError }: { onError: (message: string | null) => void }
     setBusy(true);
     try {
       // Redirects to Google, then back to the app signed in.
-      await signIn("google", { redirectTo: "/dashboard" });
+      // The cloner site asks to come back to itself (convex/lib/siteOrigins.ts allows it).
+      await signIn("google", { redirectTo: isClonerHost() ? `${window.location.origin}${homePath()}` : "/dashboard" });
     } catch {
       onError("Couldn't start Google sign-in. Try again or use your email.");
       setBusy(false);

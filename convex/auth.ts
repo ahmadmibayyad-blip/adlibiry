@@ -8,6 +8,8 @@ import type { Id } from "./_generated/dataModel";
 import { upsertAuthUser } from "./lib/authUser";
 import { PROVIDER, authorizeWithBackend } from "./adspyAuth";
 import { internal } from "./_generated/api";
+import { appUrl } from "./lib/billing";
+import { clonerUrl, resolveRedirect } from "./lib/siteOrigins";
 
 // Email + password sign-in goes through the AdSpy Pro backend on Render
 // ("adspypro", convex/adspyAuth.ts). "Continue with Google" shows once
@@ -57,6 +59,10 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       : []),
   ],
   callbacks: {
+    // Google sign-in returns to the site it started on: the main app or the separate Launch site (lib/siteOrigins.ts).
+    async redirect({ redirectTo }) {
+      return resolveRedirect(redirectTo, appUrl(), clonerUrl());
+    },
     async createOrUpdateUser(ctx, args) {
       const userId = await upsertAuthUser(ctx as unknown as MutationCtx, args as Parameters<typeof upsertAuthUser>[1]);
       // Google sign-ins get a backend account too (convex/adspyAuth.ts).

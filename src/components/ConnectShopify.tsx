@@ -21,7 +21,8 @@ export default function ConnectShopify() {
         e.preventDefault();
         setBusy(true);
         try {
-          const { url } = await start({ shop });
+          // Shopify sends the merchant back to the site they started on (main app or the Launch site).
+          const { url } = await start({ shop, origin: window.location.origin });
           window.location.assign(url);
         } catch (err) {
           toast.error(errorMessage(err, "Couldn't start the connection"));

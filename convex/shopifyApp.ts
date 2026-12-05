@@ -7,6 +7,7 @@ import { authorizeUrl, encryptToken, missingStoreScopes, verifyQueryHmac, verify
 import { normalizeShopDomain } from "./lib/shopifyExport";
 import { fetchStoreInfo } from "./lib/shopifyStoreInfo";
 import { appUrl } from "./lib/billing";
+import { allowedOrigin, clonerUrl, shopifyReturnUrl } from "./lib/siteOrigins";
 import { stableToken } from "./lib/authIdentity";
 
 // ── The AdSpy Pro Shopify app: install by OAuth ─────────────────────────────
@@ -61,7 +62,7 @@ export const status = query({
 
 /** Step 1: the Shopify approval link for this store. */
 export const startInstall = mutation({
-  args: { shop: v.string() },
+  args: { shop: v.string(), origin: v.optional(v.string()) },
   handler: async (ctx, args): Promise<{ url: string }> => {
     const user = await currentUser(ctx);
     if (!user) throw new ConvexError({ code: "UNAUTHENTICATED", message: "Please sign in first." });
@@ -71,18 +72,19 @@ export const startInstall = mutation({
     if (!shop) throw new ConvexError({ code: "BAD_REQUEST", message: "Enter your store's address, e.g. my-store.myshopify.com" });
     const bytes = crypto.getRandomValues(new Uint8Array(24));
     const state = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-    await ctx.db.insert("shopifyOAuthStates", { state, userId: user._id, shop, createdAt: Date.now() });
+    const origin = allowedOrigin(args.origin, appUrl(), clonerUrl());
+    await ctx.db.insert("shopifyOAuthStates", { state, userId: user._id, shop, createdAt: Date.now(), ...(origin ? { origin } : {}) });
     return { url: authorizeUrl(shop, cfg.key, `${process.env.CONVEX_SITE_URL}/shopify/callback`, state) };
   },
 });
 
 export const takeState = internalMutation({
   args: { state: v.string(), shop: v.string() },
-  handler: async (ctx, args): Promise<Id<"users"> | null> => {
+  handler: async (ctx, args): Promise<{ userId: Id<"users">; origin?: string } | null> => {
     const row = await ctx.db.query("shopifyOAuthStates").withIndex("by_state", (q) => q.eq("state", args.state)).unique();
     if (!row) return null;
     await ctx.db.delete("shopifyOAuthStates", row._id); // single use
-    return row.shop === args.shop && Date.now() - row.createdAt < STATE_TTL_MS ? row.userId : null;
+    return row.shop === args.shop && Date.now() - row.createdAt < STATE_TTL_MS ? { userId: row.userId, ...(row.origin ? { origin: row.origin } : {}) } : null;
   },
 });
 
@@ -110,8 +112,8 @@ export const saveInstall = internalMutation({
   },
 });
 
-const back = (outcome: string, detail?: string) => {
-  const url = new URL(`${appUrl()}/dashboard/launch/shopify-callback`);
+const back = (outcome: string, detail?: string, origin?: string) => {
+  const url = new URL(shopifyReturnUrl(origin, appUrl(), clonerUrl()));
   url.searchParams.set("shopify", outcome);
   if (detail) url.searchParams.set("reason", detail.slice(0, 120));
   return new Response(null, { status: 302, headers: { Location: url.toString() } });
@@ -127,8 +129,9 @@ export const callback = httpAction(async (ctx, request) => {
   const state = params.get("state");
   // Installs started from Shopify's side (no state) can't be tied to an account yet.
   if (!state) return back("error", "Start the connection from AdSpy Pro: Settings → Connect Shopify.");
-  const userId = await ctx.runMutation(internal.shopifyApp.takeState, { state, shop });
-  if (!userId) return back("error", "That connection link expired. Please try again.");
+  const taken = await ctx.runMutation(internal.shopifyApp.takeState, { state, shop });
+  if (!taken) return back("error", "That connection link expired. Please try again.");
+  const { userId, origin } = taken;
   try {
     const res = await fetch(`https://${shop}/admin/oauth/access_token`, {
       method: "POST",
@@ -136,7 +139,7 @@ export const callback = httpAction(async (ctx, request) => {
       body: JSON.stringify({ client_id: cfg.key, client_secret: cfg.secret, code: params.get("code") }),
     });
     const token = (await res.json().catch(() => ({}))) as { access_token?: string; scope?: string };
-    if (!res.ok || !token.access_token) return back("error", `Shopify didn't give access (HTTP ${res.status}).`);
+    if (!res.ok || !token.access_token) return back("error", `Shopify didn't give access (HTTP ${res.status}).`, origin);
     const info = await fetchStoreInfo(shop, token.access_token);
     await ctx.runMutation(internal.shopifyApp.saveInstall, {
       userId,
@@ -147,10 +150,10 @@ export const callback = httpAction(async (ctx, request) => {
       ...(info.currency ? { currency: info.currency } : {}),
       ...(info.locale ? { locale: info.locale } : {}),
     });
-    return back("connected");
+    return back("connected", undefined, origin);
   } catch (e) {
     console.error("Shopify install failed", e);
-    return back("error", "Something went wrong talking to Shopify. Please try again.");
+    return back("error", "Something went wrong talking to Shopify. Please try again.", origin);
   }
 });
 

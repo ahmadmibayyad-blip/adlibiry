@@ -3,10 +3,8 @@ import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { DefaultProviders } from "./components/providers/default.tsx";
 import Index from "./pages/Index.tsx";
 import { INFO_PAGES } from "./pages/info/content.ts";
-import { Authenticated, Unauthenticated, AuthLoading } from "convex/react";
 import { PageLoading } from "./components/PageLoading.tsx";
-import { SignInButton } from "./components/ui/signin.tsx";
-import { LogoMark } from "./components/Logo.tsx";
+import { DashboardGuard } from "./components/DashboardGuard.tsx";
 import { useServiceWorker } from "./hooks/use-service-worker.ts";
 
 // Pages load when first opened, so the home page doesn't download the whole dashboard.
@@ -45,31 +43,6 @@ const KnowledgeTopic = lazy(() => import("./pages/dashboard/knowledge/topic.tsx"
 const KnowledgeCalculator = lazy(() => import("./pages/dashboard/knowledge/calculator.tsx"));
 const KnowledgeGlossary = lazy(() => import("./pages/dashboard/knowledge/glossary.tsx"));
 const LaunchesPage = lazy(() => import("./pages/dashboard/launches/page.tsx"));
-
-function DashboardGuard({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      <AuthLoading>
-        <PageLoading fullScreen />
-      </AuthLoading>
-      <Unauthenticated>
-        <div className="flex h-screen items-center justify-center">
-          <div className="flex flex-col items-center gap-5 text-center max-w-sm px-6">
-            <LogoMark size={44} />
-            <div>
-              <h2 className="font-display font-bold text-xl mb-1.5">Sign in to continue</h2>
-              <p className="text-muted-foreground text-sm">
-                Access your dashboard, saved products, and the winning products feed.
-              </p>
-            </div>
-            <SignInButton className="w-full" />
-          </div>
-        </div>
-      </Unauthenticated>
-      <Authenticated>{children}</Authenticated>
-    </>
-  );
-}
 
 export default function App() {
   useServiceWorker();
