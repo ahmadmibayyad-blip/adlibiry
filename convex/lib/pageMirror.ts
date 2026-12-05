@@ -9,7 +9,7 @@ import type { HomeSection, SiteLook } from "./siteMirror";
 import type { BundleTier, PageSection, Teardown } from "./storeTeardown";
 
 /** Below the buy box: one image-with-text row, the comparison table, reviews, the guarantee section or the FAQ. */
-export type MirrorSection = "row" | "comparison" | "reviews" | "guarantee" | "faq";
+export type MirrorSection = "row" | "video" | "comparison" | "reviews" | "guarantee" | "faq";
 
 /** One bundle deal: items in it and % off. */
 export type MirrorTier = { qty: number; off: number };
@@ -41,7 +41,8 @@ export const DEFAULT_SECTIONS: MirrorSection[] = ["row", "comparison", "row", "r
 const MAX_ROWS = 3;
 
 const SECTION_KIND: [RegExp, MirrorSection][] = [
-  [/^(Image with text|Benefits \/ icons|Slideshow \/ gallery|Stats \/ results|Video|Banner|Text)\b/, "row"],
+  [/^(Image with text|Benefits \/ icons|Slideshow \/ gallery|Stats \/ results|Banner|Text)\b/, "row"],
+  [/^Video\b/, "video"],
   [/^Comparison/, "comparison"],
   [/^(Testimonials|Reviews)/, "reviews"],
   [/^Guarantee/, "guarantee"],
@@ -53,6 +54,7 @@ const NOT_CONTENT = /^(Related products|Newsletter|Custom code|Sticky add-to-car
 
 const SECTION_NAMES: Record<MirrorSection, string> = {
   row: "Photo + text",
+  video: "Video",
   comparison: "Comparison table",
   reviews: "Reviews",
   guarantee: "Guarantee",
@@ -157,6 +159,7 @@ export function mirrorPlan(url: string, t: Teardown | null): PageMirror {
     if (has(t, "comparison") && !sections.includes("comparison")) sections.splice(Math.min(1, sections.length), 0, "comparison");
     if (has(t, "faq") && !sections.includes("faq")) sections.push("faq");
     copied.push(`Section order: ${sections.map((s) => SECTION_NAMES[s]).join(" → ")}`);
+    if (sections.includes("video")) copied.push("Their video section is in place, empty: add your own video in the theme editor (their videos aren't reused).");
     if (!sections.includes("reviews")) {
       // Review widgets often load only in the browser; reviews are the one section we always keep.
       const at = sections[sections.length - 1] === "faq" ? sections.length - 1 : sections.length;

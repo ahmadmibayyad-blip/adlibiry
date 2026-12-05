@@ -40,6 +40,11 @@ describe("Mirror a page", () => {
     expect(mirrorSections(teardown.sections)).toEqual(["row", "row", "comparison", "reviews", "row", "faq"]);
   });
 
+  it("keeps their video section as an empty slot, once", () => {
+    const labels = ["Buy box", "Video", "Image with text", "Video", "Reviews"];
+    expect(mirrorSections(labels.map((label, i) => ({ id: `s${i}`, label })))).toEqual(["video", "row", "reviews"]);
+  });
+
   it("counts a theme's own content sections as photo rows, not shop widgets or apps", () => {
     const labels = ["Eko halloween", "Buy box", "Eko problem", "Comparison", "Eko steps", "Eko tradition", "Eko uses", "Eko guide", "Guarantee", "Eko quality", "FAQ / accordion", "Eko", "Apps", "Related products", "Newsletter"];
     expect(mirrorSections(labels.map((label, i) => ({ id: `s${i}`, label })))).toEqual(["row", "comparison", "row", "row", "guarantee", "faq"]);

@@ -166,7 +166,10 @@ export function dawnOverrides(t: ThemeInput): Record<string, string> {
         ...(c.story.button ? [{ type: "button", settings: { button_label: c.story.button, button_link: aboutUrl, button_style_secondary: true } }] : []),
       ], (b) => b),
     },
-    // Shows the product's supplier reviews when the launch added them, nothing otherwise.
+    // Empty until the owner adds a video in the theme editor.
+    video: { type: "video", settings: { heading: "", color_scheme: "scheme-1", padding_top: 48, padding_bottom: 48 } },
+    // Your own reviews (empty until you add them in the theme editor), and the product's supplier reviews when the launch added them.
+    testimonials: { type: "adspy-testimonials", settings: { heading: "", color_scheme: "scheme-2", padding_top: 48, padding_bottom: 48 } },
     reviews: { type: "adspy-reviews", settings: { product: t.productHandle, color_scheme: sc.story === "surface" ? "scheme-1" : "scheme-2", padding_top: 48, padding_bottom: 48 } },
     faq: {
       type: "collapsible-content",
@@ -183,7 +186,7 @@ export function dawnOverrides(t: ThemeInput): Record<string, string> {
       ], (b) => b),
     },
   };
-  const order = ["hero", "product", "benefits", "steps", "story", "reviews", "faq", "newsletter"].filter((k) => {
+  const order = ["hero", "product", "benefits", "steps", "story", ...(t.mirror?.home?.includes("video") ? ["video"] : []), "testimonials", "reviews", "faq", "newsletter"].filter((k) => {
     if (k === "benefits") return c.benefits.items.length > 0;
     if (k === "steps") return c.steps.items.length > 0;
     if (k === "faq") return c.faq.items.length > 0;
@@ -331,6 +334,9 @@ export function dawnProductTemplate(t: ThemeInput, trust: unknown, benefitsLiqui
     } else if (kind === "reviews") {
       after.push(["adspy_testimonials", { type: "adspy-testimonials", settings: { heading: pp?.reviewsHeading ?? "", color_scheme: "scheme-2", padding_top: 48, padding_bottom: 48 } }]);
       after.push(["adspy_reviews", { type: "adspy-reviews" }]);
+    } else if (kind === "video") {
+      // Empty until the owner adds a video in the theme editor.
+      after.push(["adspy_video", { type: "video", settings: { heading: "", color_scheme: "scheme-1", padding_top: 48, padding_bottom: 48 } }]);
     } else if (kind === "faq") {
       after.push(["adspy_faq", { type: "adspy-product-faq" }]);
     }

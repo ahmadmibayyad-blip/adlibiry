@@ -100,7 +100,7 @@ describe("Dawn theme", () => {
   it("fills Dawn's home page with the store copy and links the product and pages", () => {
     const files = dawnOverrides(input());
     const home = JSON.parse(files["templates/index.json"]);
-    expect(home.order).toEqual(["hero", "product", "benefits", "steps", "story", "reviews", "faq", "newsletter"]);
+    expect(home.order).toEqual(["hero", "product", "benefits", "steps", "story", "testimonials", "reviews", "faq", "newsletter"]);
     expect(home.sections.product.settings.product).toBe("rank-ryg");
     expect(home.sections.hero.blocks.h4.settings.button_link).toBe("shopify://products/rank-ryg");
     expect(home.sections.story.blocks.t4.settings.button_link).toBe("/pages/about-1");
