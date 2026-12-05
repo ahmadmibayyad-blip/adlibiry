@@ -12,6 +12,8 @@ import { Spinner } from "@/components/ui/spinner.tsx";
 import LaunchDialog from "@/pages/dashboard/products/_components/LaunchDialog.tsx";
 import { errorMessage } from "@/lib/errorMessage.ts";
 import { cn } from "@/lib/utils.ts";
+import { MAX_STORE_PRODUCTS } from "@/convex/lib/launchQuota.ts";
+import { parseProductLinks } from "@/lib/launchExtras.ts";
 
 // The two ways to start a launch from a link, shared by the Launch page and Page Builder's tabs:
 // "Launch from a link" (one product page in the user's Shopify store) and "Mirror a page" (Full store built like another store).
@@ -59,6 +61,10 @@ export default function LaunchStarter({ show = "both" }: { show?: "both" | "link
   const [mirrorPage, setMirrorPage] = useState(() => params.get("mirror") ?? savedMirror());
   const [mirrorProduct, setMirrorProduct] = useState("");
   const [mirrorReviews, setMirrorReviews] = useState("");
+  // More products for the store (up to 9), added as product pages next to the store's own product.
+  const [moreLinks, setMoreLinks] = useState("");
+  const [extras, setExtras] = useState<{ _id: Id<"importedProducts">; imageUrl: string }[]>([]);
+  const moreList = parseProductLinks(moreLinks, MAX_STORE_PRODUCTS - 1);
   const [reviews, setReviews] = useState("");
   const [mirroring, setMirroring] = useState(false);
   // On phones one form shows at a time; from md up both sit side by side.
@@ -196,12 +202,18 @@ export default function LaunchStarter({ show = "both" }: { show?: "both" | "link
                 setMirroring(true);
                 try {
                   const r = await importLink({ url: (mirrorProduct.trim() || mirrorPage).trim() });
+                  // The extra products are read too (together), a link that can't be read is skipped.
+                  const more = await Promise.allSettled(moreList.map((url) => importLink({ url })));
+                  const read = more.flatMap((m) => (m.status === "fulfilled" ? [{ _id: m.value.productId, imageUrl: m.value.imageUrl }] : []));
+                  if (read.length < moreList.length) toast.error(`${moreList.length - read.length} of the extra product links couldn't be read, so they're left out.`);
+                  setExtras(read);
                   setMirror(mirrorPage.trim());
                   setReviews(mirrorReviews.trim());
                   setFromLink({ _id: r.productId, imageUrl: r.imageUrl });
                   setMirrorPage("");
                   setMirrorProduct("");
                   setMirrorReviews("");
+                  setMoreLinks("");
                 } catch (err) {
                   toast.error(errorMessage(err, "Couldn't read that link"));
                 } finally {
@@ -220,6 +232,22 @@ export default function LaunchStarter({ show = "both" }: { show?: "both" | "link
                 Your product <span className="font-normal text-muted-foreground">(optional: AliExpress or store link)</span>
               </label>
               <Input id="mirror-product" type="url" value={mirrorProduct} onChange={(e) => setMirrorProduct(e.target.value)} placeholder="Empty: launch the product on that page" />
+              <label htmlFor="mirror-more" className="block text-xs font-medium pt-1">
+                More products <span className="font-normal text-muted-foreground">(optional: up to {MAX_STORE_PRODUCTS - 1} more links, one per line)</span>
+              </label>
+              <textarea
+                id="mirror-more"
+                value={moreLinks}
+                onChange={(e) => setMoreLinks(e.target.value)}
+                rows={3}
+                placeholder={"https://aliexpress.com/item/…\nhttps://store.com/products/…"}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              />
+              {moreLinks.trim() ? (
+                <p className="text-xs text-muted-foreground">
+                  {moreList.length} {moreList.length === 1 ? "product" : "products"} + the store's own = {moreList.length + 1} of {MAX_STORE_PRODUCTS}. Each uses one of your Pro product launches.
+                </p>
+              ) : null}
               <label htmlFor="mirror-reviews" className="block text-xs font-medium pt-1">
                 Supplier reviews <span className="font-normal text-muted-foreground">(optional: AliExpress links, one per line, up to 3)</span>
               </label>
@@ -260,10 +288,12 @@ export default function LaunchStarter({ show = "both" }: { show?: "both" | "link
           startOpen
           mirrorUrl={mirror || undefined}
           reviewsUrl={reviews || undefined}
+          extras={extras.length ? extras : undefined}
           onClose={() => {
             setFromLink(null);
             setMirror("");
             setReviews("");
+            setExtras([]);
           }}
         />
       ) : null}

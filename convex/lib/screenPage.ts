@@ -18,7 +18,7 @@ export const SCREEN_PAGE_SYSTEM = `You are an expert front-end developer. You tu
 - Reply with only the HTML document, from <!DOCTYPE html> to </html>, without explanations.`;
 
 /** Products the page shows instead of the screenshot's, at most this many. */
-export const MAX_PAGE_PRODUCTS = 6;
+export const MAX_PAGE_PRODUCTS = 10;
 
 export type PageProduct = { title: string; url: string; images: string[]; price?: { amount: number; currency: string } };
 

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { getFunctionName } from "convex/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -67,5 +67,16 @@ describe("Launch starter", () => {
     sessionStorage.setItem("adspy.launch.mirror", "https://store.com");
     show({ show: "link" });
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("takes up to 9 more products for a Full store and counts them", () => {
+    show({ show: "mirror" });
+    expect(screen.getByLabelText(/More products/)).toBeInTheDocument();
+    expect(screen.getByText(/up to 9 more links/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/More products/), { target: { value: "https://a.com/p/1\nhttps://a.com/p/2\nnope\nhttps://a.com/p/1" } });
+    expect(screen.getByText(/2 products \+ the store's own = 3 of 10/)).toBeInTheDocument();
+    const many = Array.from({ length: 14 }, (_, i) => `https://a.com/p/${i}`).join("\n");
+    fireEvent.change(screen.getByLabelText(/More products/), { target: { value: many } });
+    expect(screen.getByText(/9 products \+ the store's own = 10 of 10/)).toBeInTheDocument();
   });
 });

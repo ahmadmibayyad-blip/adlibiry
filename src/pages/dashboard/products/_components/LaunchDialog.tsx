@@ -23,6 +23,8 @@ import StylePicker from "./StylePicker.tsx";
 import ScreenshotLook from "./ScreenshotLook.tsx";
 import { LAUNCH_PRO_NOTE, LAUNCH_TRIAL_NOTE, launchQuotaLabel } from "@/lib/launchQuota.ts";
 import { countryLanguage } from "@/lib/countries.ts";
+import { extrasThatFit } from "@/convex/lib/launchQuota.ts";
+import { extrasSummary, startExtras } from "@/lib/launchExtras.ts";
 
 // Launch (convex/launch.ts): the product becomes a written, priced product
 // page in the user's Shopify store, plus an ad kit from its winning ads. Full
@@ -400,12 +402,15 @@ function LaunchButton({
   onClose,
   mirrorUrl: mirrorStart,
   reviewsUrl: reviewsStart,
+  extras,
 }: {
   product: LaunchTarget;
   startOpen?: boolean;
   onClose?: () => void;
   mirrorUrl?: string;
   reviewsUrl?: string;
+  /** Full store: more products (up to 9) added to the same store as product pages once the store starts. */
+  extras?: LaunchTarget[];
 }) {
   const [open, setOpen] = useState(!!startOpen);
   const prep = useQuery(api.launch.prepare, open ? { productId: product._id } : "skip");
@@ -463,6 +468,10 @@ function LaunchButton({
   // Pro builds 3 full stores; rebuilding this product's store doesn't use another (convex/lib/launchQuota.ts).
   const storesUsedUp =
     mode === "store" && prep?.allowed?.storesLeft === 0 && !(prep.last?.mode === "store" && prep.last.status !== "failed");
+
+  // Extra products are product launches of their own: how many fit in what Pro has left.
+  const extraList = mode === "store" ? (extras ?? []) : [];
+  const extraFit = extrasThatFit(prep?.allowed?.left ?? null, !(prep?.last && prep.last.status !== "failed"), extraList.length);
 
   const cost = prep?.suggested.cost;
   const priceNum = Number(price);
@@ -580,6 +589,13 @@ function LaunchButton({
                       : {}),
                   });
                   setLaunchId(r.launchId);
+                  if (extraList.length) {
+                    // The same language, tone and publish setting; each product's own suggested price.
+                    const done = await startExtras(extraList, (x) => start({ productId: x._id, language, tone, publish }), extraFit);
+                    const say = extrasSummary(done);
+                    if (say.ok) toast.success(say.ok);
+                    if (say.problem) toast.error(say.problem);
+                  }
                 } catch (err) {
                   toast.error(errorMessage(err, "Couldn't start the launch"));
                 } finally {
@@ -594,6 +610,14 @@ function LaunchButton({
                 </p>
                 {mode === "store" && <StepIndicator step={step} onBack={goTo} />}
               </div>
+              {extraList.length > 0 && (
+                <p className={cn("text-xs rounded-md border px-3 py-2", extraFit < extraList.length ? "border-warn/40 bg-warn/10" : "border-border bg-muted/40")}>
+                  Plus <strong>{extraList.length}</strong> more {extraList.length === 1 ? "product" : "products"} added to this store as product pages (one Pro launch each).
+                  {extraFit < extraList.length
+                    ? ` Only ${extraFit} fit in what your plan has left, so the other ${extraList.length - extraFit} won't be added.`
+                    : ""}
+                </p>
+              )}
 
               {step === 1 && (
                 <>
@@ -861,7 +885,7 @@ function LaunchButton({
   );
 }
 
-export default function LaunchDialog(props: { product: LaunchTarget; startOpen?: boolean; onClose?: () => void; mirrorUrl?: string; reviewsUrl?: string }) {
+export default function LaunchDialog(props: { product: LaunchTarget; startOpen?: boolean; onClose?: () => void; mirrorUrl?: string; reviewsUrl?: string; extras?: LaunchTarget[] }) {
   return (
     <Authenticated>
       <LaunchButton {...props} />
