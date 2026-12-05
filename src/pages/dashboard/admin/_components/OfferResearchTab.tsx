@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import { Play } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api.js";
-import { OFFER_COUNTRIES } from "@/convex/lib/offerSearch.ts";
+import { DAILY_COUNTRIES } from "@/convex/lib/offerSearch.ts";
 import FilterSelect from "@/components/FilterSelect.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
@@ -50,7 +50,7 @@ export default function OfferResearchTab() {
           <div>
             <h2 className="font-semibold">Offer research</h2>
             <p className="text-sm text-muted-foreground">
-              Every day at 09:50 UTC: every offer (Buy 2 get 1, % off, free shipping, free gift, buy more save more) in all {Object.keys(OFFER_COUNTRIES).length} Offer Search countries, about
+              Every day at 09:50 UTC: every offer (Buy 2 get 1, % off, free shipping, free gift, buy more save more) in all {DAILY_COUNTRIES.length} main Offer Search countries, about
               1,000 active ads in all through Apify (~$0.75). The ads also go into Ad Spy. Change the total with OFFER_RESEARCH_ADS in Convex (off stops it).
             </p>
           </div>
