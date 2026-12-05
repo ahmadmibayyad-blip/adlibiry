@@ -15,6 +15,18 @@ const envCount = (value: string | undefined, fallback: number) => {
 export const proProductLimit = () => envCount(process.env.LAUNCH_PRO_PRODUCTS, 5);
 export const proStoreLimit = () => envCount(process.env.LAUNCH_PRO_STORES, 3);
 
+/** A Full store holds its own product plus up to 9 more, each added as a product page in the same store. */
+export const MAX_STORE_PRODUCTS = 10;
+
+/**
+ * How many of a store's extra products fit in the Pro product allowance (`left`, null = unlimited). Each extra is a product launch of its own;
+ * the store's own product uses one too unless it was launched before (`heroIsNew` false).
+ */
+export function extrasThatFit(left: number | null, heroIsNew: boolean, extras: number): number {
+  if (left === null) return extras;
+  return Math.max(0, Math.min(extras, left - (heroIsNew ? 1 : 0)));
+}
+
 export const UNLIMITED: LaunchAllowance = { left: null, limit: null, storesLeft: null, storesLimit: null };
 
 /** Products and full stores used so far. */

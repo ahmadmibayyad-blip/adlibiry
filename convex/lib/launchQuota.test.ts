@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { overQuota, proAllowance } from "./launchQuota";
+import { extrasThatFit, MAX_STORE_PRODUCTS, overQuota, proAllowance } from "./launchQuota";
 
 describe("launch quota", () => {
   const launches = [
@@ -23,5 +23,19 @@ describe("launch quota", () => {
     const room = proAllowance(launches, 5, 2);
     expect(overQuota(launches, "e", "page", room)).toBeNull();
     expect(overQuota(launches, "e", "store", room)).toMatch(/full stores/);
+  });
+
+  it("fits a store's extra products into what Pro has left", () => {
+    expect(MAX_STORE_PRODUCTS).toBe(10);
+    // 4 left: a new store product takes one, so 3 extras fit.
+    expect(extrasThatFit(4, true, 9)).toBe(3);
+    // The store's product was launched before: all 4 left go to extras.
+    expect(extrasThatFit(4, false, 9)).toBe(4);
+    expect(extrasThatFit(4, false, 2)).toBe(2);
+    expect(extrasThatFit(0, true, 5)).toBe(0);
+    expect(extrasThatFit(1, true, 5)).toBe(0);
+    // Unlimited (admins) and no extras.
+    expect(extrasThatFit(null, true, 9)).toBe(9);
+    expect(extrasThatFit(3, true, 0)).toBe(0);
   });
 });

@@ -49,6 +49,8 @@ Vercel runs `convex deploy` on every push to `main`, so merging a PR ships both 
   Product page = Launch's "Launch from a link" and Full store clone = Launch's "Mirror a page", both the shared `launches/_components/LaunchStarter.tsx`
   (`show="link"|"mirror"`; the Launch page shows both). They need the Shopify store and Pro, and their results are on the Launch page. Shopify's
   return after connecting from the Builder lands on `/launch/shopify-callback`; the page to mirror is kept in sessionStorage and filled in again there.
+  Up to 10 products: the landing builder takes `MAX_PAGE_PRODUCTS` (10); a Full store takes its own product + up to 9 extras ("More products" box, `MAX_STORE_PRODUCTS`),
+  started after the store as mode "page" launches (`src/lib/launchExtras.ts`). Each extra counts one Pro product launch; only `extrasThatFit` start, the rest are skipped with a message.
 - `vercel.json`: a host-conditional rewrite sends `/` on that host to the app (not the landing page) and adds `X-Robots-Tag: noindex`.
 - Sign-in and Shopify return to the site they started on: Convex Auth `callbacks.redirect` and `shopifyApp.startInstall({ origin })` use `convex/lib/siteOrigins.ts`
   (only the main site `SITE_URL` and `CLONER_URL`, default https://clone.adspypro.net; never another host). Google and Shopify call back to `.convex.site`, so
