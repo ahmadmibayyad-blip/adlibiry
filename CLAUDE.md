@@ -38,6 +38,18 @@ Vercel runs `convex deploy` on every push to `main`, so merging a PR ships both 
 - The plan comes from the backend's `/user/checkSubscription` on every sign-in. Its `isUser` middleware reads
   `authorization: <AUTH_SECRET_KEY><token>`; the key is the Convex env var `ADSPY_BACKEND_AUTH_KEY` (never commit it).
 
+## Launch site (clone.adspypro.net)
+
+- Launch and Page Builder also run as a separate site on their own host, `clone.adspypro.net` (`CLONER_HOST` in `src/lib/cloner.ts`, env `VITE_CLONER_HOST`):
+  the same Vercel project, build and Convex backend (accounts, plans and data are shared; browser sign-in is per host, so people sign in once on each).
+  `src/main.tsx` picks `ClonerApp.tsx` (routes `/launch`, `/page-builder`, own shell `pages/cloner/ClonerLayout.tsx`) when `isClonerHost()`; locally try
+  it with `?shell=cloner` (remembered for the tab, `?shell=main` off). The pages are the dashboard's own: `/dashboard/launch` and `/dashboard/page-builder`
+  links map to the short paths, every other `/dashboard/...` link opens on the main site (`MainSiteRedirect`). The main dashboard keeps both pages too.
+- `vercel.json`: a host-conditional rewrite sends `/` on that host to the app (not the landing page) and adds `X-Robots-Tag: noindex`.
+- Sign-in and Shopify return to the site they started on: Convex Auth `callbacks.redirect` and `shopifyApp.startInstall({ origin })` use `convex/lib/siteOrigins.ts`
+  (only the main site `SITE_URL` and `CLONER_URL`, default https://clone.adspypro.net; never another host). Google and Shopify call back to `.convex.site`, so
+  neither needs the new domain registered. Set the Convex env `CLONER_URL` if the host differs.
+
 ## Plans and payments
 
 - Free (first 10 results of each list) and Pro: €35 monthly or €360 yearly (€30/month), one payment per period,

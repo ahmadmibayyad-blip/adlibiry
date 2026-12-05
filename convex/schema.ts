@@ -1149,6 +1149,8 @@ export default defineSchema({
     userId: v.id("users"),
     shop: v.string(),
     createdAt: v.number(),
+    // The site the install started on (main app or the Launch site), so Shopify sends the merchant back to it.
+    origin: v.optional(v.string()),
   }).index("by_state", ["state"]),
 
   // Launch (convex/launch.ts): a product page written by AI and published to
