@@ -161,6 +161,12 @@ Vercel runs `convex deploy` on every push to `main`, so merging a PR ships both 
   middle price of the 3 cheapest (`bestSupplierMatch`), and the markup (store price in USD ÷ supplier). "Find more stores (+150 ads)" (`offerSearch.findMore`, once per offer
   search, counts as a search via `moreAt`; a failed one can be tried again) runs the offer's `more` phrases and merges new stores in
   (`mergeStores`, up to 80).
+  Offers: 8 (`OFFERS`: + 2nd item half price, Flash sale, Cash on delivery) in 13 languages (+ fi, it, pl, pt, ar) across 21 countries (+ IT, PL, PT, AE, SA;
+  FI is Finnish). The daily research and Meta import stay on `DAILY_OFFERS` / `DAILY_COUNTRIES` (the original 5 and 16) so their spend does not change.
+  Stores get `scalingScore` (new ads in the last `FRESH_DAYS`=14 `freshAds`, cloned copies, log EU reach, ad count; old-ads-only loses 10; `SCALING_FROM`=25)
+  and `storeTrend` flags (New / Scaling / Stale); "Scaling fastest" sort, and the default sort ranks by it within a store type. `NOT_A_STORE` drops
+  ads linking to social/link pages, marketplaces, big retailers and software/travel advertisers. "Find other sellers of these products" on an offer
+  search = `offerSearch.start` with `topProductNames` (made-up names of the top likely stores' main products) as keywords: one loose search.
   "Who else sells this" on a product is a country menu opening a panel: search words = the product's made-up name if it has one
   (`inventedName`: ™/® or CamelCase, not the store's name; dropshippers keep it across countries) + shop words from Claude Haiku
   (`whoElse.keywords`, from the name and its AliExpress match, AI daily limit), editable. "Search Meta in <country>" =

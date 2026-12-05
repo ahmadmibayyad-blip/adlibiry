@@ -6,7 +6,7 @@ import { Search, Tags } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api.js";
 import type { Id } from "@/convex/_generated/dataModel.d.ts";
-import { OFFER_COUNTRIES, OFFER_IDS, OFFERS, type OfferId } from "@/convex/lib/offerSearch.ts";
+import { OFFER_COUNTRIES, OFFER_IDS, OFFERS, topProductNames, type OfferId } from "@/convex/lib/offerSearch.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Spinner } from "@/components/ui/spinner.tsx";
@@ -197,6 +197,7 @@ function Results({ search }: { search: SearchView }) {
         pictures={!!search.productImage && search.pictureStatus !== "skipped"}
       />
       {search.offer ? <FindMore id={search._id} status={search.moreStatus} /> : null}
+      {search.offer ? <SameProducts country={search.country} names={topProductNames(search.stores)} /> : null}
     </div>
   );
 }
@@ -230,6 +231,35 @@ function FindMore({ id, status }: { id: Id<"offerSearches">; status?: string }) 
         {busy ? <Spinner className="w-4 h-4 mr-1.5" /> : <Search className="w-4 h-4 mr-1.5" />}
         Find more stores (+150 ads)
       </Button>
+    </div>
+  );
+}
+
+/** "Find other sellers of these products": one search for the made-up names of the best stores' main products. */
+function SameProducts({ country, names }: { country: string; names: string[] }) {
+  const start = useAction(api.offerSearch.start);
+  const [, setParams] = useSearchParams();
+  const [busy, setBusy] = useState(false);
+  if (!names.length) return null;
+  const go = async () => {
+    setBusy(true);
+    try {
+      const r = await start({ country, keywords: names });
+      setParams({ id: r.id });
+      if (r.cached) toast.success("Someone ran this search in the last hours: here are those results.");
+    } catch (err) {
+      toast.error(errorMessage(err, "The search couldn't start"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="text-center space-y-1">
+      <Button variant="outline" onClick={() => void go()} disabled={busy}>
+        {busy ? <Spinner className="w-4 h-4 mr-1.5" /> : <Search className="w-4 h-4 mr-1.5" />}
+        Find other sellers of these products
+      </Button>
+      <p className="text-xs text-muted-foreground">Searches {names.join(", ")} in {OFFER_COUNTRIES[country]?.name ?? country}. Counts as one search.</p>
     </div>
   );
 }

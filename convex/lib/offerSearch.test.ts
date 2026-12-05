@@ -31,6 +31,7 @@ import {
   scalingScore,
   searchLanguage,
   storeTrend,
+  topProductNames,
   searchPhrases,
   shortError,
   storeHost,
@@ -336,6 +337,24 @@ describe("shortError", () => {
     expect(groupByStore([ad("5", 60)], NOW)[0]).not.toHaveProperty("freshAds");
     const merged = mergeStores([{ ...base, host: "a.nl", freshAds: 2 }], [{ ...base, host: "a.nl", freshAds: 3 }]);
     expect(merged[0].freshAds).toBe(5);
+  });
+
+  it("picks the made-up product names of the best likely stores, one each", () => {
+    const st = (host: string, brand: string, title: string | undefined, type: StoreType): FoundStore => ({
+      ...base, host, advertisers: [brand], dropship: { score: 3, likely: type !== "brand", type, reasons: [] },
+      ...(title ? { products: [{ handle: "p", url: "https://x/p", title }] } : {}),
+    });
+    const stores = [
+      st("a.nl", "ReliveX", "PowerVest™ compressie vest | ReliveX", "hero"),
+      st("b.nl", "Other", "powervest™ vest", "niche"),
+      st("c.nl", "Glowora", "Zonder naam vest", "niche"),
+      st("d.nl", "Etos", "BrandThing™ crème", "brand"),
+      st("e.nl", "Moo", "HandyBelt® riem", "general"),
+    ];
+    // PowerVest once, no name for c, the brand store left out.
+    expect(topProductNames(stores)).toEqual(["PowerVest", "HandyBelt"]);
+    expect(topProductNames(stores, 1)).toEqual(["PowerVest"]);
+    expect(topProductNames([])).toEqual([]);
   });
 
   it("skips ads that link to marketplaces, big retailers, software and social pages", () => {

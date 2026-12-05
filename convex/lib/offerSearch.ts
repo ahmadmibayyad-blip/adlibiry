@@ -845,6 +845,22 @@ export function filterStores(stores: FoundStore[], f: StoreFilter): FoundStore[]
   return out.sort((a, b) => b.ads - a.ads || b.copies - a.copies || b.oldestDays - a.oldestDays);
 }
 
+/**
+ * The made-up product names (see inventedName) of the best likely dropshippers' main products, up to `max`, one per store:
+ * dropshippers keep a product's name in every country and for every seller, so searching them finds more sellers of
+ * the same winners. Stores in the page's default order (type, then scaling).
+ */
+export function topProductNames(stores: FoundStore[], max = 3): string[] {
+  const out: string[] = [];
+  for (const s of filterStores(stores, { likelyOnly: true, sort: "dropship" })) {
+    const title = s.products?.[0]?.title;
+    const name = title ? inventedName(title, s.advertisers[0]) : undefined;
+    if (name && name.length <= 40 && !out.some((n) => n.toLowerCase() === name.toLowerCase())) out.push(name);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
 /** The ads grouped by the store they link to, busiest first: most ads, then longest running. */
 export function groupByStore(ads: SearchAd[], now = Date.now()): FoundStore[] {
   const groups = new Map<string, { ads: SearchAd[] }>();
