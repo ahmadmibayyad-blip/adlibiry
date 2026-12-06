@@ -126,6 +126,12 @@ describe("Launch page and Shopify product", () => {
     expect(JSON.parse(input.metafields[0].value).benefits).toHaveLength(3);
   });
 
+  it("adds the supplier's product video to the product's media", () => {
+    const input = launchProductInput({ title: "T", description: "", category: "X", imageUrl: "https://cdn.x/1.jpg", videoUrl: "https://v.cdn/a.mp4" }, copy, { status: "DRAFT" });
+    expect(input.files.map((f) => f.contentType)).toEqual(["IMAGE", "VIDEO"]);
+    expect(input.files[1].originalSource).toBe("https://v.cdn/a.mp4");
+  });
+
   it("sends Shopify photos it can download", () => {
     const now = Date.parse("2026-10-08T12:00:00Z");
     const hex = (iso: string) => Math.floor(Date.parse(iso) / 1000).toString(16).toUpperCase();

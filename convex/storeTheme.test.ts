@@ -155,7 +155,7 @@ describe("storefront theme", () => {
       // The supplier reviews sit between the story and the FAQ, on another background than the story.
       expect(index.sections.reviews.settings.product).toBe("posture-corrector");
       expect(index.sections.reviews.settings.scheme).not.toBe(index.sections.story.settings.scheme);
-      expect(index.order.slice(index.order.indexOf("story"), index.order.indexOf("story") + 3)).toEqual(["story", "reviews", "faq"]);
+      expect(index.order.slice(index.order.indexOf("story"), index.order.indexOf("story") + 3)).toEqual(["story", "testimonials", "reviews"]);
       expect(themeFiles(input)["layout/theme.liquid"]).toContain("content_for_header");
     }
   });
@@ -251,7 +251,14 @@ describe("storefront theme", () => {
     const files = themeOverrides({ style: "fresh", brandName: "Rank Ryg", productHandle: "posture-corrector", copy, product: { title: "Posture corrector" }, facts, mirror });
     const index = JSON.parse(files["templates/index.json"]);
     checkTemplate(index, "index.json");
-    expect(index.order).toEqual(["hero", "marquee", "reviews", "timeline", "benefits", "story", "faq", "guarantee"]);
+    expect(index.order).toEqual(["hero", "marquee", "testimonials", "reviews", "timeline", "benefits", "story", "faq", "guarantee"]);
+    // Their video section stays as an empty slot, ready for the owner's own video.
+    const withVideo = themeOverrides({ style: "fresh", brandName: "Rank Ryg", productHandle: "posture-corrector", copy, product: { title: "Posture corrector" }, facts, mirror: { ...mirror, home: ["hero", "video", "reviews", "benefits"] as HomeSection[], sections: ["row", "video", "reviews"] } });
+    const homeV = JSON.parse(withVideo["templates/index.json"]);
+    checkTemplate(homeV, "index.json");
+    expect(homeV.order).toEqual(["hero", "video", "testimonials", "reviews", "benefits"]);
+    expect(homeV.sections.video).toMatchObject({ type: "video" });
+    expect(JSON.parse(withVideo["templates/product.json"]).order).toContain("video");
     expect(index.sections.timeline.settings).toMatchObject({ heading: "What to expect", button_label: "Shop now", product: "posture-corrector" });
     expect(index.sections.marquee.block_order.length).toBeGreaterThanOrEqual(2);
     expect(JSON.parse(files["config/settings_data.json"]).current).toMatchObject({

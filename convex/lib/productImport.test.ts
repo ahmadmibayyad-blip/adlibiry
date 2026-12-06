@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromAliExpressApi, fromAliExpressHtml, fromApifyAliExpress, fromProductHtml, fromShopifyJs, importSource, productUrl } from "./productImport";
+import { videoLink, fromAliExpressApi, fromAliExpressHtml, fromApifyAliExpress, fromProductHtml, fromShopifyJs, importSource, productUrl } from "./productImport";
 
 describe("Launch from a link", () => {
   it("accepts public product links and tells where they're from", () => {
@@ -55,5 +55,15 @@ describe("Launch from a link", () => {
     expect(fromProductHtml("<p>no product</p>", "https://x.com/")).toBeNull();
     expect(fromProductHtml(`<title>My blog</title><meta property="og:type" content="article">`, "https://x.com/post")).toBeNull();
     expect(fromProductHtml(`<meta property="og:type" content="product"><meta property="og:title" content="Lamp">`, "https://x.com/lamp")?.title).toBe("Lamp");
+  });
+
+  it("reads a supplier video link, https video files only", () => {
+    expect(videoLink("//cloud.video.alicdn.com/a/b.mp4?x=1")).toBe("https://cloud.video.alicdn.com/a/b.mp4?x=1");
+    expect(videoLink("http://x.com/a.mp4")).toBeUndefined();
+    expect(videoLink("https://x.com/page")).toBeUndefined();
+    expect(videoLink(undefined)).toBeUndefined();
+    const body = { aliexpress_affiliate_productdetail_get_response: { resp_result: { result: { products: { product: [{ product_title: "T", product_main_image_url: "https://i/1.jpg", product_video_url: "https://v/a.mp4" }] } } } } };
+    expect(fromAliExpressApi(body)?.videoUrl).toBe("https://v/a.mp4");
+    expect(fromApifyAliExpress([{ title: "T", imageUrl: "https://i/1.jpg", videos: ["https://v/b.mp4"] }])?.videoUrl).toBe("https://v/b.mp4");
   });
 });

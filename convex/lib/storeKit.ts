@@ -488,7 +488,8 @@ export function themeOverrides(t: ThemeInput): Record<string, string> {
         scheme: style.schemes.story,
       },
     },
-    // Shows the product's supplier reviews when the launch added them, nothing otherwise.
+    // Your own reviews (empty until you add them in the theme editor) and the product's supplier reviews when the launch added them.
+    testimonials: { type: "testimonials", settings: { heading: c.productPage?.reviewsHeading ?? "", show_summary: true, layout: "slider", scheme: "surface" } },
     reviews: { type: "reviews", settings: { product: t.productHandle, scheme: style.schemes.story === "surface" ? "base" : "surface" } },
     faq: { type: "faq", settings: { heading: c.faq.heading, scheme: style.schemes.faq }, ...blocks("f", c.faq.items.slice(0, 6), "question", (f) => ({ question: f.q, answer: `<p>${esc(f.a)}</p>` })) },
     newsletter: { type: "newsletter", settings: { heading: c.newsletter.heading, text: c.newsletter.text, scheme: style.schemes.newsletter } },
@@ -502,12 +503,13 @@ export function themeOverrides(t: ThemeInput): Record<string, string> {
           },
         }
       : {}),
+    video: { type: "video", settings: { heading: "", scheme: "base" } },
     marquee: { type: "marquee", settings: { scheme: "accent" }, ...blocks("m", marqueeTexts(c), "item", (text) => ({ text })) },
     guarantee: { type: "guarantee", settings: { button_label: c.hero.button || c.menu.shop, button_link: `/products/${t.productHandle}`, scheme: "surface" } },
   };
   // A mirrored store's home page follows its order (lib/siteMirror.ts homePlan); else ours.
   const plan: HomeSection[] = t.mirror?.home?.length ? t.mirror.home : DEFAULT_HOME;
-  const order = plan.filter((k) => {
+  const order = plan.flatMap((k) => (k === "reviews" ? ["testimonials", "reviews"] : [k])).filter((k) => {
     if (k === "benefits") return c.benefits.items.length > 0;
     if (k === "steps") return c.steps.items.length > 0;
     if (k === "faq") return c.faq.items.length > 0;
@@ -647,6 +649,9 @@ export function productTemplate(t: ThemeInput) {
     if (kind === "row") {
       if (rows[row]) add(row === 0 ? "problem" : `row${row + 1}`, rows[row]);
       row++;
+    } else if (kind === "video") {
+      // Empty until the owner adds a video in the theme editor; shoppers see nothing before that.
+      add("video", { type: "video", settings: { heading: "", scheme: "base" } });
     } else if (kind === "comparison") {
       if (pp && pp.comparison.rows.length >= 3) {
         add("comparison", {

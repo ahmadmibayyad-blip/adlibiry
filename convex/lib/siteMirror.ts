@@ -7,7 +7,7 @@
 import { sectionOrder } from "./storeTeardown";
 
 /** Our theme's home sections (shopify-theme/sections). */
-export type HomeSection = "hero" | "marquee" | "trust" | "product" | "benefits" | "steps" | "timeline" | "story" | "reviews" | "guarantee" | "faq" | "newsletter";
+export type HomeSection = "hero" | "marquee" | "trust" | "product" | "benefits" | "steps" | "timeline" | "story" | "reviews" | "video" | "guarantee" | "faq" | "newsletter";
 
 export type SiteLook = {
   colors?: { bg: string; surface: string; text: string; accent: string; accentText: string };
@@ -28,6 +28,7 @@ export const HOME_NAMES: Record<HomeSection, string> = {
   timeline: "What to expect",
   story: "Photo + text",
   reviews: "Reviews",
+  video: "Video",
   guarantee: "Money-back guarantee",
   faq: "FAQ",
   newsletter: "Newsletter",
@@ -36,7 +37,7 @@ export const HOME_NAMES: Record<HomeSection, string> = {
 /** Our own home page order, for a home page we can't read. */
 export const DEFAULT_HOME: HomeSection[] = ["hero", "trust", "product", "benefits", "steps", "story", "reviews", "faq", "newsletter"];
 
-type Rule = [RegExp, HomeSection | "skip-layout" | "skip-video" | "skip-logos" | "skip-collection" | "skip-compare" | "skip-blog"];
+type Rule = [RegExp, HomeSection | "skip-layout" | "skip-logos" | "skip-collection" | "skip-compare" | "skip-blog"];
 
 // Section names, after the id suffix is removed. First match wins.
 const RULES: Rule[] = [
@@ -46,7 +47,7 @@ const RULES: Rule[] = [
   [/money[-_]?back|guarantee|garanti/, "guarantee"],
   [/faq|accordion|collapsible|questions/, "faq"],
   [/review|testimonial|loox|judge|jdgm|okendo|stamped|yotpo|trustpilot|quote/, "reviews"],
-  [/video|ugc|tiktok|shoppable|reel/, "skip-video"],
+  [/video|ugc|tiktok|shoppable|reel/, "video"],
   [/logo|press|as[-_]?seen|featured[-_]?in/, "skip-logos"],
   [/compar|(^|_)vs(_|$)|versus/, "skip-compare"],
   [/blog|article/, "skip-blog"],
@@ -61,7 +62,6 @@ const RULES: Rule[] = [
 ];
 
 const SKIP_NOTES: Record<string, string> = {
-  "skip-video": "Their video wall: their customers' videos can't be reused. Add your own videos in Shopify's theme editor once you have them.",
   "skip-logos": "Their “as seen in” logos: not copied, press mentions have to be your own.",
   "skip-collection": "Their product grid: your store sells one product, so its buy section stands in for it.",
   "skip-compare": "Their comparison table: it's on your product page instead.",
@@ -105,6 +105,7 @@ export function homePlan(html: string): HomePlan {
   if (hero !== 0) sections.unshift("hero");
   if (!sections.includes("reviews")) sections.splice(Math.min(sections.length, 3), 0, "reviews");
   const copied = [`Home page: ${sections.map((s) => HOME_NAMES[s]).join(" → ")}`];
+  if (sections.includes("video")) copied.push("Their video section is in place, empty: add your own video in the theme editor (their videos aren't reused).");
   if (unknown) copied.push(`${unknown} of their own section${unknown === 1 ? "" : "s"} became the closest of ours.`);
   if (sections.includes("timeline")) skipped.add("“What to expect” stages are written for your product, with a note that results vary: promising results you can't prove breaks EU consumer law.");
   if (/\b\d[\d.,]*\+?\s*(?:happy|satisfied|successful|customers|reviews|transformations)\b/i.test(html)) {

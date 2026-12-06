@@ -20,7 +20,16 @@ export type ImportedProduct = {
   cost?: number;
   /** The price as the store shows it, in its own currency (Shopify stores). */
   shownPrice?: { amount: number; currency: string };
+  /** The supplier listing's product video (AliExpress), a public https .mp4 link, when it has one. */
+  videoUrl?: string;
 };
+
+/** A public https video link, or undefined. */
+export function videoLink(u: unknown): string | undefined {
+  if (typeof u !== "string") return undefined;
+  const link = u.trim().startsWith("//") ? `https:${u.trim()}` : u.trim();
+  return /^https:\/\/[^\s]+$/i.test(link) && /\.(mp4|mov|webm)(\?|$)/i.test(link) ? link : undefined;
+}
 
 /** A clean public product link, or null (not http(s), or a local/internal host). */
 export function productUrl(raw: string): URL | null {
@@ -123,7 +132,7 @@ export function fromProductHtml(html: string, pageUrl: string, usdRates?: Record
  * The product from an Apify AliExpress reader run (ALIEXPRESS_IMPORT_ACTOR, default zen-studio/aliexpress-scraper):
  * it reads AliExpress in a way AliExpress doesn't block, as it blocks servers. Price in `currency` (we ask for USD).
  */
-export function fromApifyAliExpress(items: unknown, usdRates?: Record<string, number>): { title?: string; images: string[]; cost?: number } | null {
+export function fromApifyAliExpress(items: unknown, usdRates?: Record<string, number>): { title?: string; images: string[]; cost?: number; videoUrl?: string } | null {
   if (!Array.isArray(items)) return null;
   const p = items.find((i) => i && typeof i === "object" && (i as { recordType?: string }).recordType !== "review" && typeof (i as { title?: unknown }).title === "string") as
     | Record<string, unknown>
@@ -133,16 +142,18 @@ export function fromApifyAliExpress(items: unknown, usdRates?: Record<string, nu
   const images = unique([String(p.imageUrl ?? ""), ...list("images"), ...list("imageUrls"), ...list("gallery")].map((u) => (u.startsWith("//") ? `https:${u}` : u)).filter((u) => u.startsWith("https:")));
   const price = Number(p.price);
   const cost = Number.isFinite(price) && price > 0 ? (String(p.currency ?? "USD").toUpperCase() === "USD" ? price : toUsd({ amount: price, currency: String(p.currency) }, usdRates)) : undefined;
-  return { title: String(p.title).trim().slice(0, 200), images, ...(cost ? { cost: Math.round(cost * 100) / 100 } : {}) };
+  const videoUrl = [p.videoUrl, p.video, p.videoLink, ...list("videos"), ...list("videoUrls")].map(videoLink).find(Boolean);
+  return { title: String(p.title).trim().slice(0, 200), images, ...(cost ? { cost: Math.round(cost * 100) / 100 } : {}), ...(videoUrl ? { videoUrl } : {}) };
 }
 
 /** The first product in an aliexpress.affiliate.productdetail.get response: price in USD and photos. */
-export function fromAliExpressApi(body: unknown): { cost?: number; images: string[]; title?: string } | null {
+export function fromAliExpressApi(body: unknown): { cost?: number; images: string[]; title?: string; videoUrl?: string } | null {
   const p = (body as { aliexpress_affiliate_productdetail_get_response?: { resp_result?: { result?: { products?: { product?: Record<string, unknown>[] } } } } })
     ?.aliexpress_affiliate_productdetail_get_response?.resp_result?.result?.products?.product?.[0];
   if (!p) return null;
   const cost = Number(p.target_sale_price ?? p.sale_price);
   const small = (p.product_small_image_urls as { string?: string[] } | undefined)?.string ?? [];
   const images = unique([String(p.product_main_image_url ?? ""), ...small].filter((u) => u.startsWith("https:")));
-  return { ...(Number.isFinite(cost) && cost > 0 ? { cost } : {}), images, ...(typeof p.product_title === "string" ? { title: p.product_title } : {}) };
+  const videoUrl = videoLink(p.product_video_url);
+  return { ...(Number.isFinite(cost) && cost > 0 ? { cost } : {}), images, ...(typeof p.product_title === "string" ? { title: p.product_title } : {}), ...(videoUrl ? { videoUrl } : {}) };
 }

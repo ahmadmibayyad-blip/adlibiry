@@ -11,6 +11,7 @@ import { bigBrandIn } from "./lib/productMatch";
 import { getLaunchProduct, type Launchable } from "./lib/launchProduct";
 import { missingStoreScopes } from "./lib/shopifyOAuth";
 import { productUrl } from "./lib/productImport";
+import { aliexpressId } from "./lib/supplierReviews";
 import { isBaseTheme, isStoreStyle } from "./lib/storeStyles";
 import type { PageMirror } from "./lib/pageMirror";
 import { MAX_WISHES, cleanDesign, type DesignWishes } from "./lib/designWishes";
@@ -255,7 +256,8 @@ async function startLaunch(ctx: MutationCtx, user: Doc<"users">, args: StartArgs
     publish: args.publish,
     ...(price ? { price } : {}),
     ...(args.aiPhotos && args.aiPhotos > 0 && aiPhotosReady() ? { aiPhotos: Math.min(MAX_AI_PHOTOS, Math.round(args.aiPhotos)) } : {}),
-    ...(args.reviewsUrl?.trim() ? { reviewsUrl: args.reviewsUrl.trim().slice(0, 2000) } : {}),
+    // Reviews: the link given, else the product's own AliExpress link (real buyers of the same product).
+    ...((args.reviewsUrl?.trim() || (aliexpressId(product.sourceUrl) ? product.sourceUrl : "")) ? { reviewsUrl: (args.reviewsUrl?.trim() || product.sourceUrl || "").slice(0, 2000) } : {}),
     ...(args.wishes?.trim() ? { wishes: args.wishes.trim().slice(0, MAX_WISHES) } : {}),
     ...storeFields,
     createdAt: new Date().toISOString(),
