@@ -24,10 +24,11 @@ const home = [
 describe("siteMirror", () => {
   it("turns a store's home page sections into ours, in its order, each once", () => {
     const plan = homePlan(home);
-    expect(plan.sections).toEqual(["hero", "marquee", "reviews", "timeline", "benefits", "story", "faq", "guarantee"]);
-    expect(plan.copied[0]).toBe("Home page: Hero → Scrolling text → Reviews → What to expect → Benefits → Photo + text → FAQ → Money-back guarantee");
+    expect(plan.sections).toEqual(["hero", "marquee", "reviews", "timeline", "benefits", "video", "story", "faq", "guarantee"]);
+    expect(plan.copied[0]).toBe("Home page: Hero → Scrolling text → Reviews → What to expect → Benefits → Video → Photo + text → FAQ → Money-back guarantee");
     const skipped = plan.skipped.join("\n");
-    expect(skipped).toMatch(/video wall/);
+    expect(skipped).not.toMatch(/video wall/);
+    expect(plan.copied.join("\n")).toMatch(/video section is in place, empty/);
     expect(skipped).toMatch(/500,000\+/);
     expect(skipped).toMatch(/results vary/);
   });
