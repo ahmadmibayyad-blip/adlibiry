@@ -78,6 +78,6 @@ describe("Who else sells this: shopper keywords", () => {
     expect(r).toEqual({ keywords: ["Magnetische Einlegesohlen", "Abnehm Einlagen", "Einlegesohlen Magnet"] });
     expect(asked[0]).toContain("German");
     expect(asked[0]).toContain("Magnetic therapy insoles weight loss");
-    expect(await user.action(api.whoElse.keywords, { title: "x", country: "PL" }).catch((e) => e.data)).toMatchObject({ code: "BAD_COUNTRY" });
+    expect(await user.action(api.whoElse.keywords, { title: "x", country: "ZZ" }).catch((e) => e.data)).toMatchObject({ code: "BAD_COUNTRY" });
   });
 });

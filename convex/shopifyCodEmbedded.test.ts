@@ -159,7 +159,7 @@ describe("Istilam Shopify billing", () => {
     const created = new Date(Date.now() - 2 * 86400_000).toISOString();
     stubShopify({
       IstilamActiveSubscriptions: { currentAppInstallation: { activeSubscriptions: [
-        { id: "gid://shopify/AppSubscription/9", name: "Confirm", status: "ACTIVE", test: false, trialDays: 7, createdAt: created, currentPeriodEnd: "2026-11-27T00:00:00Z" },
+        { id: "gid://shopify/AppSubscription/9", name: "Confirm", status: "ACTIVE", test: false, trialDays: 7, createdAt: created, currentPeriodEnd: new Date(Date.now() + 28 * 86400_000).toISOString() },
       ] } },
     });
     const d = await (await call(t, "/shopify-istilam/app/data", await sessionToken(A.shop))).json();
