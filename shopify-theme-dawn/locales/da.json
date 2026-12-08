@@ -533,6 +533,12 @@
     "reviews_source": "{{ count }} anmeldelser fra købere af produktet hos vores leverandør",
     "reviews_source_many": "{{ count }} anmeldelser fra købere af produktet hos vores leverandører",
     "reviews_buyer": "Verificeret køber",
+    "reviews_source_from": "{{ count }} anmeldelser fra købere af produktet på {{ sources }}",
+    "reviews_on": "Køber på {{ source }}",
+    "rating_count_from": {
+      "one": "{{ count }} anmeldelse på {{ sources }}",
+      "other": "{{ count }} anmeldelser på {{ sources }}"
+    },
     "rating": "{{ rating }} ud af 5 stjerner",
     "faq": "Spørgsmål og svar",
     "track_label": "Trackingnummer",

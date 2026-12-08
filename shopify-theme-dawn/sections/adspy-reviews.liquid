@@ -36,7 +36,7 @@
         </span>
         <strong>{{ reviews.average }}</strong>
         <span>
-          {%- if reviews.listings > 1 -%}{{ 'adspy.reviews_source_many' | t: count: reviews.total }}{%- else -%}{{ 'adspy.reviews_source' | t: count: reviews.total }}{%- endif -%}
+          {%- if reviews.source == 'page' -%}{{ 'adspy.reviews_source_from' | t: count: reviews.total, sources: reviews.from }}{%- elsif reviews.listings > 1 -%}{{ 'adspy.reviews_source_many' | t: count: reviews.total }}{%- else -%}{{ 'adspy.reviews_source' | t: count: reviews.total }}{%- endif -%}
         </span>
       </p>
       {%- if reviews.stars.size == 5 and reviews.total > 0 -%}
@@ -65,7 +65,8 @@
               </div>
             {%- endif -%}
             <figcaption>
-              {%- if r.name != blank -%}{{ r.name | escape }}{%- else -%}{{ 'adspy.reviews_buyer' | t }}{%- endif -%}
+              {%- if r.name != blank -%}{{ r.name | escape }}{%- if r.source != blank %} · {% endif -%}{%- elsif r.source == blank -%}{{ 'adspy.reviews_buyer' | t }}{%- endif -%}
+              {%- if r.source != blank -%}{{ 'adspy.reviews_on' | t: source: r.source }}{%- endif -%}
               {%- if r.country != blank %} · {{ r.country | escape }}{%- endif -%}
             </figcaption>
           </figure>

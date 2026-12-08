@@ -545,6 +545,12 @@
     "reviews_source": "{{ count }} avis d'acheteurs de ce produit chez notre fournisseur",
     "reviews_source_many": "{{ count }} avis d'acheteurs de ce produit chez nos fournisseurs",
     "reviews_buyer": "Acheteur vérifié",
+    "reviews_source_from": "{{ count }} avis d'acheteurs de ce produit sur {{ sources }}",
+    "reviews_on": "Acheteur sur {{ source }}",
+    "rating_count_from": {
+      "one": "{{ count }} avis sur {{ sources }}",
+      "other": "{{ count }} avis sur {{ sources }}"
+    },
     "rating": "{{ rating }} sur 5 étoiles",
     "faq": "Questions et réponses",
     "track_label": "Numéro de suivi",

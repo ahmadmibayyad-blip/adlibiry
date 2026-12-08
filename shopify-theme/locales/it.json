@@ -29,6 +29,12 @@
     "reviews_source": "{{ count }} recensioni di acquirenti di questo prodotto presso il nostro fornitore",
     "reviews_source_many": "{{ count }} recensioni di acquirenti di questo prodotto presso i nostri fornitori",
     "reviews_buyer": "Acquirente verificato",
+    "reviews_source_from": "{{ count }} recensioni di acquirenti di questo prodotto su {{ sources }}",
+    "reviews_on": "Acquirente su {{ source }}",
+    "rating_count_from": {
+      "one": "{{ count }} recensione su {{ sources }}",
+      "other": "{{ count }} recensioni su {{ sources }}"
+    },
     "rating": "{{ rating }} su 5 stelle",
     "guarantee_title": "Garanzia soddisfatti o rimborsati di {{ days }} giorni",
     "guarantee_text": "Non ti convince? Rimandacelo entro {{ days }} giorni e ti rimborsiamo.",

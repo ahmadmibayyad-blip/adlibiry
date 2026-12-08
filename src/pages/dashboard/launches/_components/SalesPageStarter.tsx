@@ -24,6 +24,7 @@ export default function SalesPageStarter() {
   const [kind, setKind] = useState<PageKind>("listicle");
   const [products, setProducts] = useState<PickedProduct[]>([]);
   const [notes, setNotes] = useState("");
+  const [reviews, setReviews] = useState("");
   const [busy, setBusy] = useState(false);
   const left = mine ? Math.max(0, mine.limit - mine.used) : null;
 
@@ -31,7 +32,12 @@ export default function SalesPageStarter() {
     if (!products.length) return;
     setBusy(true);
     try {
-      const r = await write({ kind, productIds: products.map((p) => p.productId), ...(notes.trim() ? { notes: notes.trim() } : {}) });
+      const r = await write({
+        kind,
+        productIds: products.map((p) => p.productId),
+        ...(notes.trim() ? { notes: notes.trim() } : {}),
+        ...(reviews.trim() ? { reviewsUrl: reviews.trim() } : {}),
+      });
       toast.success(`Writing your ${PAGE_KIND_LABELS[kind].label.toLowerCase()}… It opens in the Builder.`);
       navigate(`/dashboard/page-builder?id=${r.id}`);
     } catch (e) {
@@ -81,6 +87,22 @@ export default function SalesPageStarter() {
         optional={false}
         hint="AliExpress, your store or any store. The first product is the one the page sells; add more for a page that compares or bundles them. AliExpress links can take up to a minute."
       />
+      <label htmlFor="sales-page-reviews" className="block text-sm font-medium">
+        Reviews <span className="font-normal text-muted-foreground">(optional: AliExpress, Amazon or any store's product links, one per line, up to 3)</span>
+      </label>
+      <textarea
+        id="sales-page-reviews"
+        name="sales-page-reviews"
+        autoComplete="off"
+        value={reviews}
+        onChange={(e) => setReviews(e.target.value)}
+        rows={2}
+        placeholder="https://aliexpress.com/item/… or https://amazon.de/dp/…"
+        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+      />
+      <p className="text-xs text-muted-foreground -mt-1">
+        The page quotes their real reviews word for word, each with where its buyer bought it (“Buyer on Amazon”). Without links it shows no reviews.
+      </p>
       <textarea
         name="sales-page-notes"
         aria-label="Notes for the AI (optional)"

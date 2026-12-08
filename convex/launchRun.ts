@@ -11,7 +11,8 @@ import { claudeClient } from "./lib/claudeClient";
 import { claudeErrorMessage } from "./lib/claudeErrors";
 import { photoPrompts, withAiPhotos } from "./lib/aiPhotos";
 import { firstPhoto, generateImage } from "./lib/aiPhotoRun";
-import { aliexpressIds, combineListings, parseListing, reviewsEndpoint, type SupplierReviews } from "./lib/supplierReviews";
+import { aliexpressId, type SupplierReviews } from "./lib/supplierReviews";
+import { readReviews, reviewLinks } from "./lib/pageReviews";
 import { LAUNCH_SYSTEM, cleanCopy, launchFacts, launchImages, launchProductInput, type LaunchCopy } from "./lib/launchCopy";
 import { decryptToken } from "./lib/shopifyOAuth";
 import { SHOPIFY_API_VERSION } from "./lib/shopifyExport";
@@ -517,30 +518,22 @@ type ProductSetResult = { productSet?: { product: { id: string; handle: string; 
  * launching again doesn't fail on "handle already in use" or duplicate it).
  * A handle taken by another product gets a short suffix.
  */
-/** The listings' reviews worth showing, translated into `language` (English when the translation fails). */
+/**
+ * Reviews for a launch from up to 3 links (AliExpress listings, Amazon, other stores: lib/pageReviews.ts), translated
+ * into `language` (English when the translation fails). Each review keeps its source, shown on the store.
+ */
 async function supplierReviews(links: string, language: string): Promise<{ reviews?: SupplierReviews; note?: string }> {
-  const ids = aliexpressIds(links);
-  if (!ids.length) return { note: "The reviews link isn't an AliExpress product link, so no reviews were added." };
-  const listings = await Promise.all(
-    ids.map(async (id) => {
-      try {
-        const res = await fetch(reviewsEndpoint(id), {
-          signal: AbortSignal.timeout(15_000),
-          headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Safari/537.36", Accept: "application/json" },
-        });
-        return res.ok ? parseListing(await res.json().catch(() => null)) : null;
-      } catch (e) {
-        console.warn("Launch: supplier reviews failed", e);
-        return null;
-      }
-    }),
-  );
-  const reviews = combineListings(listings);
-  const those = ids.length === 1 ? "that AliExpress listing" : "those AliExpress listings";
-  if (!reviews) return { note: `No reviews were added: we couldn't find written 4–5 star reviews on ${those}. Try a listing with more reviews.` };
+  const all = reviewLinks(links);
+  if (!all.length) return { note: "The reviews link isn't a product link, so no reviews were added." };
+  const reviews = await readReviews(all);
+  const ali = all.every((l) => aliexpressId(l));
+  const those = ali ? (all.length === 1 ? "that AliExpress listing" : "those AliExpress listings") : all.length === 1 ? "that link" : "those links";
+  if (!reviews) {
+    return { note: `No reviews were added: we couldn't find written 4–5 star reviews on ${those}. ${ali ? "Try a listing with more reviews." : "Try a page that shows its reviews, or an AliExpress listing."}` };
+  }
   const few =
     reviews.items.length < 3
-      ? `Only ${reviews.items.length} written review${reviews.items.length === 1 ? "" : "s"} worth showing on ${those}. Add another AliExpress link for the same product to show more.`
+      ? `Only ${reviews.items.length} written review${reviews.items.length === 1 ? "" : "s"} worth showing on ${those}. Add another ${ali ? "AliExpress link" : "link"} for the same product to show more.`
       : undefined;
   const translated = await translateReviews(reviews, language);
   const note = [few, translated.note].filter(Boolean).join(" ");

@@ -72,11 +72,11 @@ export default function RelaunchDialog({ launch, aiPhotosReady, onClose }: { lau
             </div>
             {isStore && (
               <label className="block text-sm">
-                <span className="font-medium">Supplier reviews</span>
+                <span className="font-medium">Reviews</span>
                 <textarea
                   value={reviewsUrl}
                   onChange={(e) => setReviewsUrl(e.target.value)}
-                  placeholder="AliExpress product links, one per line (up to 3), optional"
+                  placeholder="AliExpress, Amazon or any store's product links, one per line (up to 3), optional"
                   rows={2}
                   className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 />

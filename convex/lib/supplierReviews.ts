@@ -5,9 +5,21 @@
 // breakdown. We pick reviews with real text and leave out ones about
 // shipping (the store's delivery is its own) or the marketplace.
 
-export type SupplierReview = { name: string; country: string; rating: number; text: string; date: string; images: string[] };
+export type SupplierReview = {
+  name: string;
+  country: string;
+  rating: number;
+  text: string;
+  date: string;
+  images: string[];
+  /** Where this buyer bought it ("Amazon", "nordicstore.dk"), shown on the review (lib/anyReviews.ts); none = the supplier. */
+  source?: string;
+};
 export type SupplierReviews = {
-  source: "aliexpress";
+  /** "aliexpress": all from AliExpress listings (shown as the supplier's buyers); "page": from other pages too, each labelled. */
+  source: "aliexpress" | "page";
+  /** The sources of the shown reviews, for the summary line ("Amazon, AliExpress"); only with "page". */
+  from?: string;
   average: number;
   total: number;
   /** How many buyers gave 5, 4, 3, 2 and 1 stars. */

@@ -20,7 +20,7 @@
         <a class="hero__proof" href="{{ link }}#reviews">
           {% render 'stars', rating: sup.average %}
           <strong>{{ sup.average }}/5</strong>
-          <span>{{ 'products.rating_count_supplier' | t: count: sup.total }}</span>
+          <span>{%- if sup.source == 'page' -%}{{ 'products.rating_count_from' | t: count: sup.total, sources: sup.from }}{%- else -%}{{ 'products.rating_count_supplier' | t: count: sup.total }}{%- endif -%}</span>
         </a>
       {%- elsif section.settings.eyebrow != blank -%}
         <p class="eyebrow">{{ section.settings.eyebrow | escape }}</p>
@@ -53,7 +53,7 @@
         <figure class="hero__quote">
           {% render 'stars', rating: quote.rating %}
           <blockquote>{{ quote.text | escape | truncate: 150 }}</blockquote>
-          <figcaption>{%- if quote.name != blank -%}{{ quote.name | escape }} · {% endif -%}{{ 'products.reviews_buyer' | t }}</figcaption>
+          <figcaption>{%- if quote.name != blank -%}{{ quote.name | escape }} · {% endif -%}{%- if quote.source != blank -%}{{ 'products.reviews_on' | t: source: quote.source }}{%- else -%}{{ 'products.reviews_buyer' | t }}{%- endif -%}</figcaption>
         </figure>
       {%- endif -%}
     </div>

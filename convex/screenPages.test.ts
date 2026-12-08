@@ -117,6 +117,36 @@ describe("screenshot to page", () => {
     expect(String(asked[1].messages[0].content[0].text)).toContain("This is the page you built:");
   });
 
+  it("quotes the real reviews from the reviews box word for word, with their source", async () => {
+    const { t, me } = await setup({ role: "admin" });
+    const product = await t.run(async (ctx) => {
+      const user = (await ctx.db.query("users").collect())[0];
+      return ctx.db.insert("importedProducts", { userId: user._id, url: "https://mystore.com/products/pillow", source: "shopify", title: "Pillow", description: "",
+        category: "Other", imageUrl: "https://cdn.shopify.com/Pillow.jpg", images: [], createdAt: "2026-12-08" });
+    });
+    const review = "Sleeping so much better with this pillow, my neck feels great now.";
+    const amazon = `<html><head><script type="application/ld+json">${JSON.stringify({
+      "@type": "Product",
+      aggregateRating: { ratingValue: 4.5, reviewCount: 1200 },
+      review: [1, 2, 3].map((n) => ({ author: { name: `Buyer ${n}` }, reviewRating: { ratingValue: 5 }, reviewBody: `${review} (${n})` })),
+    })}</script></head><body>${"<p>Product details.</p>".repeat(50)}</body></html>`;
+    const asked: { messages: { content: { text?: string }[] }[] }[] = [];
+    vi.stubGlobal("fetch", async (url: unknown, init?: { body?: string }) => {
+      if (String(url).includes("amazon.de")) return new Response(amazon, { status: 200, headers: { "content-type": "text/html" } });
+      asked.push(JSON.parse(init?.body ?? "{}"));
+      return new Response(
+        JSON.stringify({ id: "m", type: "message", role: "assistant", model: "claude-opus-5-5", content: [{ type: "text", text: page("Pillow") }], stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+    await me.action(api.screenPagesAi.write, { kind: "sales", productIds: [product], reviewsUrl: "https://www.amazon.de/dp/B0TEST\nnot a link" });
+    await settle(t);
+    const prompt = String(asked[0].messages[0].content[0].text);
+    expect(prompt).toContain("word for word");
+    expect(prompt).toContain(`5★ | Buyer 1 | source: Amazon | ${review} (1)`);
+    expect(prompt).toContain("4.5 out of 5 from 1200 reviews on Amazon");
+  });
+
   it("saves why a page failed and keeps the page when a change fails", async () => {
     const { t, me } = await setup({ role: "admin" });
     stubClaude(["Sorry, I can't build that.", page("Second try"), "no html"]);

@@ -9,7 +9,8 @@ import { stableToken } from "./lib/authIdentity";
 import { claudeErrorMessage } from "./lib/claudeErrors";
 import { claudeClient } from "./lib/claudeClient";
 import { claimAiRequest } from "./lib/aiQuota";
-import { MAX_NOTES, SCREEN_PAGE_SYSTEM, WRITE_PAGE_SYSTEM, createPrompt, editPrompt, extractHtml, isPageKind, writePrompt } from "./lib/screenPage";
+import { MAX_NOTES, SCREEN_PAGE_SYSTEM, WRITE_PAGE_SYSTEM, createPrompt, editPrompt, extractHtml, isPageKind, reviewsBrief, writePrompt } from "./lib/screenPage";
+import { readReviews, reviewLinks } from "./lib/pageReviews";
 import { partsNote, screenshotProblem } from "./lib/screenshots";
 import { pexelsSearchUrl, pickPhoto, placeholders, withPhotos, type PhotoCredit } from "./lib/pexels";
 
@@ -49,7 +50,7 @@ export const create = action({
 
 /** A sales page (listicle, advertorial, long sales page) written around the user's product, without a screenshot. */
 export const write = action({
-  args: { kind: v.string(), productIds: v.array(v.id("importedProducts")), notes: v.optional(v.string()) },
+  args: { kind: v.string(), productIds: v.array(v.id("importedProducts")), notes: v.optional(v.string()), reviewsUrl: v.optional(v.string()) },
   handler: async (ctx, args): Promise<{ id: Id<"screenPages"> }> => {
     if (!isPageKind(args.kind)) throw new ConvexError({ code: "BAD_REQUEST", message: "Pick a page type." });
     if (!args.productIds.length) throw new ConvexError({ code: "BAD_REQUEST", message: "Add the product the page sells first." });
@@ -64,6 +65,7 @@ export const write = action({
       imageIds: [],
       kind: args.kind,
       productIds: args.productIds,
+      ...(reviewLinks(args.reviewsUrl).length ? { reviewsUrl: reviewLinks(args.reviewsUrl).join("\n") } : {}),
       ...(notes ? { notes } : {}),
     });
     await ctx.scheduler.runAfter(0, internal.screenPagesAi.run, { id });
@@ -138,8 +140,23 @@ export const run = internalAction({
         return;
       }
       const note = kind ? "" : partsNote(images.length);
+      // A new sales page quotes the real reviews from its reviews box, each with its source; never made-up ones.
+      let reviews = "";
+      if (kind && !page.html && page.reviewsUrl) {
+        const found = await readReviews(reviewLinks(page.reviewsUrl), 8);
+        if (found) {
+          reviews = reviewsBrief(
+            found.items.map((r) => ({ name: r.name, rating: r.rating, text: r.text, source: r.source || "AliExpress" })),
+            { average: found.average, total: found.total, from: found.from || "AliExpress" },
+          );
+        }
+      }
       const prompt =
-        page.pending && page.html ? editPrompt(page.html, page.pending, note) : kind ? writePrompt(kind, products, page.notes) : createPrompt(note, page.notes, products);
+        page.pending && page.html
+          ? editPrompt(page.html, page.pending, note)
+          : kind
+            ? writePrompt(kind, products, page.notes, reviews)
+            : createPrompt(note, page.notes, products);
       // About 450 s for 16k tokens. Capped at 7 minutes with no retries, so with the photo searches (2 min at most) it
       // ends inside Convex's 10-minute action limit and a slow answer is saved as a failure instead of stopping mid-way.
       const message = await claudeClient().messages.create(

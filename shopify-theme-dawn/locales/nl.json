@@ -533,6 +533,12 @@
     "reviews_source": "{{ count }} reviews van kopers van dit product bij onze leverancier",
     "reviews_source_many": "{{ count }} reviews van kopers van dit product bij onze leveranciers",
     "reviews_buyer": "Geverifieerde koper",
+    "reviews_source_from": "{{ count }} reviews van kopers van dit product op {{ sources }}",
+    "reviews_on": "Koper op {{ source }}",
+    "rating_count_from": {
+      "one": "{{ count }} review op {{ sources }}",
+      "other": "{{ count }} reviews op {{ sources }}"
+    },
     "rating": "{{ rating }} van 5 sterren",
     "faq": "Vragen en antwoorden",
     "track_label": "Trackingnummer",

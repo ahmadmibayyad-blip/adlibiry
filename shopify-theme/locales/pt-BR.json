@@ -29,6 +29,12 @@
     "reviews_source": "{{ count }} avaliações de compradores deste produto no nosso fornecedor",
     "reviews_source_many": "{{ count }} avaliações de compradores deste produto nos nossos fornecedores",
     "reviews_buyer": "Comprador verificado",
+    "reviews_source_from": "{{ count }} avaliações de compradores deste produto na {{ sources }}",
+    "reviews_on": "Comprador na {{ source }}",
+    "rating_count_from": {
+      "one": "{{ count }} avaliação na {{ sources }}",
+      "other": "{{ count }} avaliações na {{ sources }}"
+    },
     "rating": "{{ rating }} de 5 estrelas",
     "guarantee_title": "Garantia de {{ days }} dias ou seu dinheiro de volta",
     "guarantee_text": "Não gostou? Devolva em até {{ days }} dias e receba seu dinheiro de volta.",

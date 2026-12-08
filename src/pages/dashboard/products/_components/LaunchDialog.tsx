@@ -110,7 +110,7 @@ function Checks({ items }: { items?: string[] }) {
 function ReviewsResult({ reviews, note }: { reviews?: SupplierReviews; note?: string }) {
   return (
     <p className="text-xs text-muted-foreground">
-      {reviews ? `Supplier reviews added: ${reviews.items.length} written, ${reviews.average}★ from ${reviews.total} buyers. ` : ""}
+      {reviews ? `Reviews added: ${reviews.items.length} written, ${reviews.average}★ from ${reviews.total} buyers. ` : ""}
       {note ?? ""}
     </p>
   );
@@ -486,17 +486,17 @@ function LaunchButton({
   // Both kinds of launch take them: our theme shows them on the product page (and a full store's home page).
   const reviewsField = (
     <label className="block text-sm">
-      <span className="font-medium">Supplier reviews</span>
+      <span className="font-medium">Reviews</span>
       <textarea
         value={reviewsUrl}
         onChange={(e) => setReviewsUrl(e.target.value)}
-        placeholder="AliExpress product links, one per line (up to 3), optional"
+        placeholder="AliExpress, Amazon or any store's product links, one per line (up to 3), optional"
         rows={2}
         className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
       />
       <span className="text-xs text-muted-foreground">
-        Real reviews from buyers of this product on AliExpress, translated and shown on your store as reviews from your supplier's buyers. Pick listings
-        with many written reviews, or add up to 3 sellers of the same product for more.
+        Real reviews from buyers of this product on AliExpress, Amazon or other stores, translated, each shown with where its buyer bought it
+        (“Buyer on Amazon”). Pick pages with many written reviews, or add up to 3 for more.
       </span>
     </label>
   );
@@ -823,13 +823,6 @@ function LaunchButton({
                       </label>
                     </div>
                   </details>
-                  {/* Outside the fold, so a prefilled non-AliExpress link is never hidden. */}
-                  {reviewsUrl.split(/\s+/).some((x) => x && !/aliexpress\./i.test(x)) ? (
-                    <p className="text-xs text-warn -mt-2">
-                      Only AliExpress links work for supplier reviews. Another store's reviews were written by its own customers about its shop, so they can't
-                      be shown as yours.
-                    </p>
-                  ) : null}
                 </>
               )}
 

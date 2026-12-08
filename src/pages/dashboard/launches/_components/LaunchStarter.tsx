@@ -165,19 +165,17 @@ export default function LaunchStarter({ show = "both" }: { show?: "both" | "link
               </label>
               <Input id="launch-link" type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="AliExpress, Shopify store or other product page link" />
               <label htmlFor="link-reviews" className="block text-xs font-medium pt-1">
-                Supplier reviews <span className="font-normal text-muted-foreground">(optional: AliExpress links, one per line, up to 3)</span>
+                Reviews <span className="font-normal text-muted-foreground">(optional: AliExpress, Amazon or any store's product links, one per line, up to 3)</span>
               </label>
               <textarea
                 id="link-reviews"
                 value={linkReviews}
                 onChange={(e) => setLinkReviews(e.target.value)}
                 rows={2}
-                placeholder="https://aliexpress.com/item/…"
+                placeholder="https://aliexpress.com/item/… or https://amazon.de/dp/…"
                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
               />
-              {linkReviews.split(/\s+/).some((x) => x && !/aliexpress\./i.test(x)) ? (
-                <p className="text-xs text-warn">Only AliExpress links work: another store's reviews are about its own shop, so they can't be shown as yours.</p>
-              ) : null}
+              <p className="text-xs text-muted-foreground">Each review shows where its buyer bought the product, e.g. “Buyer on Amazon”.</p>
               <Button type="submit" className="w-full h-10" disabled={reading || !link.trim()}>
                 {reading ? <Spinner className="w-4 h-4 mr-2" /> : <Rocket className="w-4 h-4 mr-2" />}
                 {reading ? (
@@ -249,19 +247,17 @@ export default function LaunchStarter({ show = "both" }: { show?: "both" | "link
                 </p>
               ) : null}
               <label htmlFor="mirror-reviews" className="block text-xs font-medium pt-1">
-                Supplier reviews <span className="font-normal text-muted-foreground">(optional: AliExpress links, one per line, up to 3)</span>
+                Reviews <span className="font-normal text-muted-foreground">(optional: AliExpress, Amazon or any store's product links, one per line, up to 3)</span>
               </label>
               <textarea
                 id="mirror-reviews"
                 value={mirrorReviews}
                 onChange={(e) => setMirrorReviews(e.target.value)}
                 rows={2}
-                placeholder="https://aliexpress.com/item/…"
+                placeholder="https://aliexpress.com/item/… or https://amazon.de/dp/…"
                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
               />
-              {mirrorReviews.split(/\s+/).some((x) => x && !/aliexpress\./i.test(x)) ? (
-                <p className="text-xs text-warn">Only AliExpress links work: another store's reviews are about its own shop, so they can't be shown as yours.</p>
-              ) : null}
+              <p className="text-xs text-muted-foreground">Each review shows where its buyer bought the product, e.g. “Buyer on Amazon”.</p>
               <Button type="submit" className="w-full h-10" disabled={mirroring || !mirrorPage.trim()}>
                 {mirroring ? <Spinner className="w-4 h-4 mr-2" /> : <CopyCheck className="w-4 h-4 mr-2" />}
                 {mirroring ? (
