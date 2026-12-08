@@ -533,6 +533,12 @@
     "reviews_source": "{{ count }} Bewertungen von Käufern dieses Produkts bei unserem Lieferanten",
     "reviews_source_many": "{{ count }} Bewertungen von Käufern dieses Produkts bei unseren Lieferanten",
     "reviews_buyer": "Verifizierter Käufer",
+    "reviews_source_from": "{{ count }} Bewertungen von Käufern dieses Produkts auf {{ sources }}",
+    "reviews_on": "Käufer auf {{ source }}",
+    "rating_count_from": {
+      "one": "{{ count }} Bewertung auf {{ sources }}",
+      "other": "{{ count }} Bewertungen auf {{ sources }}"
+    },
     "rating": "{{ rating }} von 5 Sternen",
     "faq": "Fragen & Antworten",
     "track_label": "Sendungsnummer",

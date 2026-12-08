@@ -38,7 +38,7 @@
         <strong>{{ r_value }}/5</strong>
         {%- if r_count > 0 -%}
           <span class="muted">
-            {%- if r_supplier -%}{{ 'products.rating_count_supplier' | t: count: r_count }}{%- else -%}({{ 'products.rating_count' | t: count: r_count }}){%- endif -%}
+            {%- if r_supplier and sup.source == 'page' -%}{{ 'products.rating_count_from' | t: count: r_count, sources: sup.from }}{%- elsif r_supplier -%}{{ 'products.rating_count_supplier' | t: count: r_count }}{%- else -%}({{ 'products.rating_count' | t: count: r_count }}){%- endif -%}
           </span>
         {%- endif -%}
       </a>

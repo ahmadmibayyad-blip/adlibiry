@@ -119,19 +119,20 @@ const KIND_BRIEF: Record<PageKind, string> = {
   listicle: [
     "Write a listicle pre-sell page: a headline like \"5 Reasons Why [audience] Are Switching To [product]\" (pick the number that fits, 5 to 7),",
     "a short intro, then each reason as a numbered block with a bold subheading, 2–4 short sentences and a photo, alternating sides on desktop.",
-    "After the reasons: a short summary box with the product photo, the price, a limited-time offer line and a big buy button, a few short reviews and a small FAQ.",
+    "After the reasons: a short summary box with the product photo, the price, the offer from the user's notes if there is one, and a big buy button; the real reviews if the brief gives some; a small FAQ.",
     "Add a sticky buy button on phones. Clean editorial look: white background, dark text, one accent color for buttons.",
   ].join(" "),
   advertorial: [
-    "Write an advertorial: a page that looks like an online magazine article (a small masthead with a made-up neutral magazine name, a category label, the author line and date).",
+    "Write an advertorial: a page laid out like an online magazine article (a small masthead with the store's or a neutral blog name, a category label and date),",
+    "with a clear \"Advertisement\" label (in the page's language) at the very top, as EU law requires for paid content that reads like an article.",
     "Headline built on curiosity or a discovery, then a story told in short paragraphs: the everyday problem, why the usual fixes don't work, finding the product,",
-    "how it works in plain words and what changed. Put photos between paragraphs and pull-quotes. Close with an offer box (photo, price, what's included, guarantee) and a buy button,",
-    "then a comments section with a few short reader comments. Serif headline font, readable body text, narrow column like a news site.",
+    "how it works in plain words and what changed. Put photos between paragraphs and pull-quotes taken from the article's own text. Close with an offer box (photo, price, what's included, and a guarantee only if the user's notes give one) and a buy button,",
+    "then the real reviews as reader comments if the brief gives some. Serif headline font, readable body text, narrow column like a news site.",
   ].join(" "),
   sales: [
-    "Write a long product sales page: hero with the product photo, headline, sub-headline, star rating line, price and buy button;",
+    "Write a long product sales page: hero with the product photo, headline, sub-headline, price and buy button (a star rating line only from the real reviews' summary);",
     "a strip of 3–4 benefit icons; problem → solution; how it works in 3 steps; benefits with photos; a comparison table against the usual alternative;",
-    "reviews; guarantee and shipping; FAQ in an accordion; a final call to action. Add a sticky buy button on phones. Modern DTC brand look.",
+    "the real reviews if the brief gives some; guarantee and shipping; FAQ in an accordion; a final call to action. Add a sticky buy button on phones. Modern DTC brand look.",
   ].join(" "),
 };
 
@@ -139,19 +140,35 @@ export const WRITE_PAGE_SYSTEM = `You are a direct-response copywriter and front
 
 - Use Tailwind CSS from <script src="https://cdn.tailwindcss.com"></script> and Google Fonts with a <link>.
 - Write in the language of the product's own text unless the user's notes ask for another language.
-- Sell with benefits the product really has. Never invent medical claims, certifications, awards, press mentions or exact sales numbers. Reviews and reader comments are short and plausible, with first names and an initial only.
+- Sell with benefits the product really has. Never invent medical claims, certifications, awards, press mentions or exact sales numbers, and never a star rating or review count. When the brief gives real reviews, use only those, word for word, each with its source. Without them, leave reviews out, or write a few short ones only if the user's notes ask for them.
 - Use the product's own photos where photos fit. For other images use https://placehold.co/WIDTHxHEIGHT/EEEEEE/999999?text=Short+description. Draw icons as inline SVG.
 - Make it responsive: most visitors come from phone ads.
 - Every buy, shop and product button goes to the product's link. Small plain JavaScript is fine (accordions, sticky bar, countdown); no other scripts or frameworks.
 - Write out every item in full: never leave comments like "<!-- more items here -->".
 - Reply with only the HTML document, from <!DOCTYPE html> to </html>, without explanations.`;
 
+/** Real reviews the page may quote (lib/anyReviews.ts): word for word, each with where its buyer bought the product. */
+export type QuotedReview = { name: string; rating: number; text: string; source: string };
+
+export function reviewsBrief(reviews: QuotedReview[], summary?: { average: number; total: number; from: string }): string {
+  if (!reviews.length) return "";
+  return [
+    "Use these real reviews for the reviews (and reader comments), word for word: don't change, shorten or add to them, and write no other reviews.",
+    "Show each with its reviewer's name (or \"Verified buyer\" when empty) and its source as a small label, like \"Buyer on Amazon\".",
+    summary ? `Their rating summary is ${summary.average} out of 5 from ${summary.total} reviews on ${summary.from}; say it that way, with the source.` : "",
+    ...reviews.map((r, i) => `${i + 1}. ${r.rating}★ | ${r.name || "(no name)"} | source: ${r.source} | ${r.text}`),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 /** The brief for a page written around the products (the first is the one it sells). */
-export function writePrompt(kind: PageKind, products: PageProduct[], notes?: string): string {
+export function writePrompt(kind: PageKind, products: PageProduct[], notes?: string, reviews?: string): string {
   return [
     `Make a ${PAGE_KIND_LABELS[kind].label.toLowerCase()} page.`,
     KIND_BRIEF[kind],
     productsBrief(products, false),
+    reviews ?? "",
     notes?.trim() ? `The user's notes (follow them): ${notes.trim().slice(0, MAX_NOTES)}` : "",
   ]
     .filter(Boolean)

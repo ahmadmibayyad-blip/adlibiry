@@ -1,5 +1,6 @@
 {%- comment -%}
-  Reviews from buyers at the supplier (Launch: convex/lib/supplierReviews.ts), labelled as such,
+  Reviews from buyers at the supplier (Launch: convex/lib/supplierReviews.ts), labelled as such; reviews read from other
+  pages (lib/anyReviews.ts, reviews.source 'page') show where each buyer bought it ("Buyer on Amazon"),
   with the listing's real average and count. `reviews`: the product's adspy.reviews metafield value;
   `heading`: optional, replaces the default heading.
 {%- endcomment -%}
@@ -9,7 +10,7 @@
     {% render 'stars', rating: reviews.average %}
     <strong>{{ reviews.average }}</strong>
     <span class="muted">
-      {%- if reviews.listings > 1 -%}{{ 'products.reviews_source_many' | t: count: reviews.total }}{%- else -%}{{ 'products.reviews_source' | t: count: reviews.total }}{%- endif -%}
+      {%- if reviews.source == 'page' -%}{{ 'products.reviews_source_from' | t: count: reviews.total, sources: reviews.from }}{%- elsif reviews.listings > 1 -%}{{ 'products.reviews_source_many' | t: count: reviews.total }}{%- else -%}{{ 'products.reviews_source' | t: count: reviews.total }}{%- endif -%}
     </span>
   </p>
   {%- if reviews.stars.size == 5 and reviews.total > 0 -%}
@@ -37,7 +38,8 @@
         </div>
       {%- endif -%}
       <figcaption class="review__by">
-        {%- if r.name != blank -%}{{ r.name | escape }}{%- else -%}{{ 'products.reviews_buyer' | t }}{%- endif -%}
+        {%- if r.name != blank -%}{{ r.name | escape }}{%- if r.source != blank %} · {% endif -%}{%- elsif r.source == blank -%}{{ 'products.reviews_buyer' | t }}{%- endif -%}
+        {%- if r.source != blank -%}{{ 'products.reviews_on' | t: source: r.source }}{%- endif -%}
         {%- if r.country != blank %} · {{ r.country | escape }}{%- endif -%}
       </figcaption>
     </figure>

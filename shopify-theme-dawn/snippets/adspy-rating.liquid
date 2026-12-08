@@ -34,7 +34,7 @@
     <strong>{{ r_value }}/5</strong>
     {%- if r_count > 0 -%}
       <span class="adspy-rating-line__count">
-        {%- if r_supplier -%}{{ 'adspy.rating_count_supplier' | t: count: r_count }}{%- else -%}({{ 'adspy.rating_count' | t: count: r_count }}){%- endif -%}
+        {%- if r_supplier and sup.source == 'page' -%}{{ 'adspy.rating_count_from' | t: count: r_count, sources: sup.from }}{%- elsif r_supplier -%}{{ 'adspy.rating_count_supplier' | t: count: r_count }}{%- else -%}({{ 'adspy.rating_count' | t: count: r_count }}){%- endif -%}
       </span>
     {%- endif -%}
   </a>

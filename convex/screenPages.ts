@@ -125,6 +125,7 @@ export const insert = internalMutation({
     notes: v.optional(v.string()),
     productIds: v.optional(v.array(v.id("importedProducts"))),
     kind: v.optional(v.string()),
+    reviewsUrl: v.optional(v.string()),
   },
   handler: async (ctx, args): Promise<Id<"screenPages">> => {
     const now = Date.now();
@@ -142,6 +143,7 @@ export const insert = internalMutation({
       ...(args.notes ? { notes: args.notes } : {}),
       ...(productIds.length ? { productIds } : {}),
       ...(args.kind ? { kind: args.kind } : {}),
+      ...(args.kind && args.reviewsUrl ? { reviewsUrl: args.reviewsUrl } : {}),
       title: "New page",
       status: "making",
       createdAt: now,

@@ -29,6 +29,12 @@
     "reviews_source": "{{ count }} arviota tämän tuotteen ostajilta toimittajaltamme",
     "reviews_source_many": "{{ count }} arviota tämän tuotteen ostajilta toimittajiltamme",
     "reviews_buyer": "Varmistettu ostaja",
+    "reviews_source_from": "{{ count }} arviota tämän tuotteen ostajilta – lähde: {{ sources }}",
+    "reviews_on": "Ostaja – {{ source }}",
+    "rating_count_from": {
+      "one": "{{ count }} arvostelu – {{ sources }}",
+      "other": "{{ count }} arvostelua – {{ sources }}"
+    },
     "rating": "{{ rating }}/5 tähteä",
     "guarantee_title": "{{ days }} päivän rahat takaisin -takuu",
     "guarantee_text": "Etkö ole tyytyväinen? Palauta tuote {{ days }} päivän sisällä ja saat rahasi takaisin.",

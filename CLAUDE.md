@@ -224,6 +224,12 @@ Vercel runs `convex deploy` on every push to `main`, so merging a PR ships both 
   (`PAGE_KINDS` in `lib/screenPage.ts`: listicle, advertorial, long sales page) → `screenPagesAi.write`, a `screenPages` row with `kind` and no screenshot;
   `run` uses `WRITE_PAGE_SYSTEM` + `writePrompt` instead of the screenshot prompts. It opens in the Builder (`?id=`), with the same changes, undo, limits and Publish to Shopify.
   The cloner site's `/dashboard/...` redirects keep their query (`ShortPath` in `ClonerApp.tsx`).
+- Reviews from any link (Launch's Reviews box, Relaunch, Sales page from a link): `lib/pageReviews.ts` readReviews takes up to 3 links: AliExpress
+  through its reviews API, any other page (Amazon, another store, Temu…) through `lib/anyReviews.ts`: schema.org JSON-LD, Judge.me's rendered widget,
+  else Claude Haiku copies reviews from the page text and only those whose words are on the page are kept (`verifiedFromText`). Every review keeps
+  `source` ("Amazon", "nordicstore.dk"); `SupplierReviews.source` "page" + `from` makes both themes say "N reviews from buyers of this product on
+  Amazon" and "Buyer on Amazon" (locale keys `reviews_source_from`, `reviews_on`, `rating_count_from`). Never shown as the store's own customers.
+  Sales pages quote them word for word with their source (`reviewsBrief`) and write no reviews without them; advertorials carry an "Advertisement" label.
 - Both take a link too: `pageShots.take` runs Apify's free `apify/screenshot-url` (full page, 1280 wide, ~20 s, ~$0.003) and returns the PNG to the browser,
   which cuts it like an upload. Daily limit `LINK_SHOTS` (table `pageShots`); needs `APIFY_TOKEN`. A sticky header can show up mid-image (scroll artefact).
 - Publish to Shopify (`screenPagesShopify.publish`, pure parts in `lib/landingShopify.ts`): a Shopify page (templateSuffix `adspy-landing`) with
