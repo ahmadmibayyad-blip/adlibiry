@@ -60,6 +60,7 @@
     "in_stock": "På lager",
     "guarantee_seal": "dager",
     "add": "Legg til",
+    "gift_add": "Legg til gratis gave",
     "verified": "Verifisert kjøp",
     "reviews_based_on": {
       "one": "Basert på {{ count }} anmeldelse",

@@ -9,6 +9,8 @@ import { defineConfig } from "eslint/config";
 
 export default defineConfig([
   globalIgnores(["dist", "**/_generated/*", "launch_modules/**"]),
+  // The bundled themes (scripts/build-theme.mjs) start with a blanket eslint-disable, which is "unused" whenever they're clean.
+  { files: ["**/*.generated.ts"], linterOptions: { reportUnusedDisableDirectives: "off" } },
   {
     files: ["**/*.{ts,tsx}"],
     extends: [

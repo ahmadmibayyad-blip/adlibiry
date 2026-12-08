@@ -60,6 +60,7 @@
     "in_stock": "In stock",
     "guarantee_seal": "days",
     "add": "Add",
+    "gift_add": "Add free gift",
     "verified": "Verified purchase",
     "reviews_based_on": {
       "one": "Based on {{ count }} review",

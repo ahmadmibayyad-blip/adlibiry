@@ -717,6 +717,30 @@ export default defineSchema({
 
   // Store Inspector (convex/storeInspector.ts): a store's theme and apps as one user saw them.
   // Screenshot to page (screenPages.ts): a page built from screenshots, its parts in storage.
+  // Store tools (storeTools.ts): what the Bundles and Gifts modules made in a store, so the next save replaces it.
+  storeTools: defineTable({
+    userId: v.id("users"),
+    shopDomain: v.string(),
+    bundleDiscountIds: v.optional(v.array(v.string())),
+    bundleTitles: v.optional(v.array(v.string())),
+    giftDiscountId: v.optional(v.string()),
+    giftTitle: v.optional(v.string()),
+    giftMinQty: v.optional(v.number()),
+    upsellProductIds: v.optional(v.array(v.string())),
+    updatedAt: v.number(),
+  }).index("by_user_shop", ["userId", "shopDomain"]),
+
+  // Image Lab (imageLab.ts): AI product photos a user made, newest kept (IMAGE_LAB_KEEP), counted for the daily limit.
+  imageLabPhotos: defineTable({
+    userId: v.id("users"),
+    storageId: v.optional(v.id("_storage")),
+    style: v.string(),
+    productTitle: v.string(),
+    status: v.string(), // "making" | "done" | "failed"
+    error: v.optional(v.string()),
+    at: v.number(),
+  }).index("by_user", ["userId", "at"]),
+
   screenPages: defineTable({
     userId: v.id("users"),
     title: v.string(),

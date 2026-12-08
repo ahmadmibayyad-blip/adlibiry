@@ -230,6 +230,16 @@ Vercel runs `convex deploy` on every push to `main`, so merging a PR ships both 
   `source` ("Amazon", "nordicstore.dk"); `SupplierReviews.source` "page" + `from` makes both themes say "N reviews from buyers of this product on
   Amazon" and "Buyer on Amazon" (locale keys `reviews_source_from`, `reviews_on`, `rating_count_from`). Never shown as the store's own customers.
   Sales pages quote them word for word with their source (`reviewsBrief`) and write no reviews without them; advertorials carry an "Advertisement" label.
+- Store tools (`/dashboard/tools`, Launch site `/tools`, `?tab=`; `tools/page.tsx`, modeled on Sternify's modules): for a store on our AdSpy theme (the live
+  theme or one a Full store launch installed; `OUR_THEME_MARK` tells it apart). `storeTools.ts` reads and writes the theme's JSON with the Admin API,
+  pure edits in `lib/storeTools.ts`: Banners → `sections/header-group.json` announcement bar (text, link, colors, `starts`/`ends` days; seasonal
+  `BANNER_PRESETS`), Cart drawer → `config/settings_data.json`, Bundles / Upsells / Gifts → `templates/product.json` blocks. Bundles makes one automatic
+  discount per deal (any products count toward the quantity) and Gifts a buy-X-get-the-gift BXGY discount, replacing the last ones (`storeTools` table).
+  A module needing newer theme code (banner colors, the gift's product + "Add free gift" button) first brings an older AdSpy theme's liquid/CSS/JS up
+  to date and fills missing translations (`updateCode`); templates and settings stay the store's. Analytics reads the last 7/30/90 days of orders
+  (amounts and products only): AOV, items per order, orders with a bundle deal, add-on or gift, top products.
+  Image Lab (`imageLab.ts`, `imageLabData.ts`): photos of the user's product (read by `productImport.importLink`) in a style (`IMAGE_STYLES`) from
+  its real photo with Gemini (`GEMINI_API_KEY`, like Launch's AI photos); `IMAGE_LAB_RUNS` a day (free 0), newest `IMAGE_LAB_KEEP` kept.
 - Both take a link too: `pageShots.take` runs Apify's free `apify/screenshot-url` (full page, 1280 wide, ~20 s, ~$0.003) and returns the PNG to the browser,
   which cuts it like an upload. Daily limit `LINK_SHOTS` (table `pageShots`); needs `APIFY_TOKEN`. A sticky header can show up mid-image (scroll artefact).
 - Publish to Shopify (`screenPagesShopify.publish`, pure parts in `lib/landingShopify.ts`): a Shopify page (templateSuffix `adspy-landing`) with

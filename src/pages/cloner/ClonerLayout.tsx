@@ -2,7 +2,7 @@ import { Suspense, useEffect, useRef } from "react";
 import { MotionConfig } from "motion/react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAction, useQuery } from "convex/react";
-import { ExternalLink, LogOut, Rocket, Wand2 } from "lucide-react";
+import { ExternalLink, LogOut, Rocket, Wand2, Wrench } from "lucide-react";
 import { api } from "@/convex/_generated/api.js";
 import Logo from "@/components/Logo.tsx";
 import { PageLoading } from "@/components/PageLoading.tsx";
@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils.ts";
 const NAV = [
   { href: "/launch", label: "Launch a store", icon: Rocket },
   { href: "/page-builder", label: "Builder", icon: Wand2 },
+  { href: "/tools", label: "Tools", icon: Wrench },
 ];
 
 export default function ClonerLayout() {

@@ -1,5 +1,25 @@
-{%- if section.settings.text != blank -%}
-  <div class="announcement">
+{%- comment -%}
+  Announcement bar. Store tools → Banners (convex/lib/storeTools.ts) sets its text, colors and the days it shows
+  (starts / ends, YYYY-MM-DD in the store's time zone; empty = always).
+{%- endcomment -%}
+{%- liquid
+  assign show = true
+  assign today = 'now' | date: '%Y%m%d' | plus: 0
+  if section.settings.starts != blank
+    assign from = section.settings.starts | remove: '-' | plus: 0
+    if today < from
+      assign show = false
+    endif
+  endif
+  if section.settings.ends != blank
+    assign until = section.settings.ends | remove: '-' | plus: 0
+    if today > until
+      assign show = false
+    endif
+  endif
+-%}
+{%- if show and section.settings.text != blank -%}
+  <div class="announcement"{% if section.settings.color_bg != blank %} style="background: {{ section.settings.color_bg }}; color: {{ section.settings.color_text | default: '#ffffff' }};"{% endif %}>
     <div class="page-width announcement__inner">
       {%- if section.settings.link != blank -%}
         <a href="{{ section.settings.link }}">{{ section.settings.text | escape }}</a>
@@ -15,7 +35,11 @@
   "name": "Announcement bar",
   "settings": [
     { "type": "text", "id": "text", "label": "Text", "default": "Free shipping on all orders" },
-    { "type": "url", "id": "link", "label": "Link" }
+    { "type": "url", "id": "link", "label": "Link" },
+    { "type": "color", "id": "color_bg", "label": "Background (empty: the theme's dark color)" },
+    { "type": "color", "id": "color_text", "label": "Text color" },
+    { "type": "text", "id": "starts", "label": "Show from (YYYY-MM-DD, optional)" },
+    { "type": "text", "id": "ends", "label": "Show until (YYYY-MM-DD, optional)" }
   ],
   "presets": [{ "name": "Announcement bar" }],
   "enabled_on": { "groups": ["header"] }

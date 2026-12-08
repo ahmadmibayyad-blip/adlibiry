@@ -60,6 +60,7 @@
     "in_stock": "I lager",
     "guarantee_seal": "dagar",
     "add": "Lägg till",
+    "gift_add": "Lägg till gratis gåva",
     "verified": "Verifierat köp",
     "reviews_based_on": {
       "one": "Baserat på {{ count }} recension",
