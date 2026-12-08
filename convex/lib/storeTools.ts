@@ -16,7 +16,7 @@ export const OUR_THEME_MARK = "snippets/supplier-reviews.liquid";
 export function parseThemeJson(content: string | undefined): Json | null {
   if (!content) return null;
   try {
-    const parsed = JSON.parse(content.replace(/^﻿?\s*\/\*[\s\S]*?\*\/\s*/, "")) as unknown;
+    const parsed = JSON.parse(content.replace(/^\uFEFF?\s*\/\*[\s\S]*?\*\/\s*/, "")) as unknown;
     return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Json) : null;
   } catch {
     return null;
