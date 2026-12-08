@@ -208,7 +208,9 @@
   {%- when 'gift' -%}
     {%- if s.title != blank -%}
       <div class="gift-card" {{ block.shopify_attributes }}>
-        {%- if s.image != blank -%}
+        {%- if s.image == blank and s.product.featured_media -%}
+          {{ s.product.featured_media | image_url: width: 128 | image_tag: loading: 'lazy', alt: '', width: 56, height: 56 }}
+        {%- elsif s.image != blank -%}
           {{ s.image | image_url: width: 128 | image_tag: loading: 'lazy', alt: '', width: 56, height: 56 }}
         {%- else -%}
           <span class="gift-card__icon">{% render 'icon', name: 'gift' %}</span>
@@ -217,6 +219,11 @@
           <strong>{{ s.title | escape }}</strong>
           {%- if s.text != blank -%}<p class="small muted">{{ s.text | escape }}</p>{%- endif -%}
         </div>
+        {%- assign gift = s.product -%}
+        {%- assign gift_variant = gift.selected_or_first_available_variant -%}
+        {%- if gift != blank and gift.id != product.id and gift_variant.available -%}
+          <button type="button" class="btn btn--small gift-card__add" data-upsell-add="{{ gift_variant.id }}">{% render 'icon', name: 'plus' %} {{ 'products.gift_add' | t }}</button>
+        {%- endif -%}
       </div>
     {%- endif -%}
 

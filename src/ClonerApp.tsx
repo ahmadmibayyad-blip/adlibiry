@@ -14,6 +14,7 @@ const LoginPage = lazy(() => import("./pages/auth/Login.tsx"));
 const ClonerLayout = lazy(() => import("./pages/cloner/ClonerLayout.tsx"));
 const LaunchesPage = lazy(() => import("./pages/dashboard/launches/page.tsx"));
 const PageBuilderPage = lazy(() => import("./pages/dashboard/page-builder/page.tsx"));
+const ToolsPage = lazy(() => import("./pages/dashboard/tools/page.tsx"));
 
 /** A shared page's /dashboard/... link on this site: the short path, keeping its ?query (e.g. the Builder's ?id=). */
 function ShortPath({ to }: { to: string }) {
@@ -51,11 +52,13 @@ export function ClonerRoutes() {
           <Route path="/launch/shopify-callback" element={<LaunchesPage />} />
           <Route path="/launches" element={<Navigate to="/launch" replace />} />
           <Route path="/page-builder" element={<PageBuilderPage />} />
+          <Route path="/tools" element={<ToolsPage />} />
         </Route>
         {/* Links inside the shared pages */}
         <Route path="/dashboard/launch" element={<ShortPath to="/launch" />} />
         <Route path="/dashboard/launches" element={<ShortPath to="/launch" />} />
         <Route path="/dashboard/page-builder" element={<ShortPath to="/page-builder" />} />
+        <Route path="/dashboard/tools" element={<ShortPath to="/tools" />} />
         <Route path="/dashboard/*" element={<MainSiteRedirect />} />
         <Route path="*" element={<Navigate to="/launch" replace />} />
       </Routes>

@@ -20,6 +20,7 @@ const AdSpyPage = lazy(() => import("./pages/dashboard/ad-spy/page.tsx"));
 const StudioPage = lazy(() => import("./pages/dashboard/studio/page.tsx"));
 const OfferSearchPage = lazy(() => import("./pages/dashboard/offer-search/page.tsx"));
 const PageBuilderPage = lazy(() => import("./pages/dashboard/page-builder/page.tsx"));
+const ToolsPage = lazy(() => import("./pages/dashboard/tools/page.tsx"));
 const ProfitPage = lazy(() => import("./pages/dashboard/profit/page.tsx"));
 const OrdersPage = lazy(() => import("./pages/dashboard/orders/page.tsx"));
 const AdQueuePage = lazy(() => import("./pages/dashboard/ad-queue/page.tsx"));
@@ -98,6 +99,7 @@ export default function App() {
             <Route path="launch/shopify-callback" element={<LaunchesPage />} />
             <Route path="launches" element={<LaunchesPage />} />
             <Route path="page-builder" element={<PageBuilderPage />} />
+            <Route path="tools" element={<ToolsPage />} />
             <Route path="studio" element={<StudioPage />} />
             <Route path="profit" element={<ProfitPage />} />
             <Route path="orders" element={<OrdersPage />} />

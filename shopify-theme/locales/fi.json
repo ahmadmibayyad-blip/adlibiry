@@ -60,6 +60,7 @@
     "in_stock": "Varastossa",
     "guarantee_seal": "päivää",
     "add": "Lisää",
+    "gift_add": "Lisää ilmainen lahja",
     "verified": "Vahvistettu ostos",
     "reviews_based_on": {
       "one": "{{ count }} arvostelun perusteella",

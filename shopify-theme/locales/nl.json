@@ -60,6 +60,7 @@
     "in_stock": "Op voorraad",
     "guarantee_seal": "dagen",
     "add": "Toevoegen",
+    "gift_add": "Gratis cadeau toevoegen",
     "verified": "Geverifieerde aankoop",
     "reviews_based_on": {
       "one": "Op basis van {{ count }} review",
