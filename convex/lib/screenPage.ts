@@ -105,7 +105,7 @@ export function pageTitle(html: string): string {
 // Sales pages from a product link (Launch → "Sales page from a link"): no screenshot, the AI writes the whole page
 // around the product, in one of the page types that sell for dropshippers.
 
-export const PAGE_KINDS = ["listicle", "advertorial", "sales"] as const;
+export const PAGE_KINDS = ["listicle", "advertorial", "sales", "homepage"] as const;
 export type PageKind = (typeof PAGE_KINDS)[number];
 export const isPageKind = (k: unknown): k is PageKind => typeof k === "string" && (PAGE_KINDS as readonly string[]).includes(k);
 
@@ -113,6 +113,7 @@ export const PAGE_KIND_LABELS: Record<PageKind, { label: string; text: string }>
   listicle: { label: "Listicle", text: "“5 reasons why…”: numbered reasons with photos, built for cold traffic from ads." },
   advertorial: { label: "Advertorial", text: "Reads like an article: a story, the problem, the discovery, then the offer." },
   sales: { label: "Sales page", text: "A long product landing page: hero, benefits, how it works, reviews, FAQ and buy box." },
+  homepage: { label: "Homepage", text: "A store front page around the product: hero, benefits, best sellers, story and newsletter." },
 };
 
 const KIND_BRIEF: Record<PageKind, string> = {
@@ -134,13 +135,18 @@ const KIND_BRIEF: Record<PageKind, string> = {
     "a strip of 3–4 benefit icons; problem → solution; how it works in 3 steps; benefits with photos; a comparison table against the usual alternative;",
     "the real reviews if the brief gives some; guarantee and shipping; FAQ in an accordion; a final call to action. Add a sticky buy button on phones. Modern DTC brand look.",
   ].join(" "),
+  homepage: [
+    "Write a store homepage built around the product: an announcement bar, a menu bar (logo = the store's or product's name, links to shop, about, FAQ, contact),",
+    "a hero with the product photo, headline and shop button, a benefits strip, the product (and any other products in the brief) as cards, how it works,",
+    "the real reviews if the brief gives some, a short brand story, FAQ, a newsletter box and a footer. Modern DTC brand look.",
+  ].join(" "),
 };
 
 export const WRITE_PAGE_SYSTEM = `You are a direct-response copywriter and front-end developer for e-commerce stores. You write pages that sell one product, as one complete HTML file.
 
 - Use Tailwind CSS from <script src="https://cdn.tailwindcss.com"></script> and Google Fonts with a <link>.
 - Write in the language of the product's own text unless the user's notes ask for another language.
-- Sell with benefits the product really has. Never invent medical claims, certifications, awards, press mentions or exact sales numbers, and never a star rating or review count. When the brief gives real reviews, use only those, word for word, each with its source. Without them, leave reviews out, or write a few short ones only if the user's notes ask for them.
+- Sell with benefits the product really has. Never invent medical claims, certifications, awards, press mentions, experts, doctors, studies, statistics or exact sales numbers, and never a star rating or review count: proof sections only use facts the product or the user's notes give. When the brief gives real reviews, use only those, word for word, each with its source. Without them, leave reviews out, or write a few short ones only if the user's notes ask for them.
 - Use the product's own photos where photos fit. For other images use https://placehold.co/WIDTHxHEIGHT/EEEEEE/999999?text=Short+description. Draw icons as inline SVG.
 - Make it responsive: most visitors come from phone ads.
 - Every buy, shop and product button goes to the product's link. Small plain JavaScript is fine (accordions, sticky bar, countdown); no other scripts or frameworks.
@@ -163,10 +169,11 @@ export function reviewsBrief(reviews: QuotedReview[], summary?: { average: numbe
 }
 
 /** The brief for a page written around the products (the first is the one it sells). */
-export function writePrompt(kind: PageKind, products: PageProduct[], notes?: string, reviews?: string): string {
+export function writePrompt(kind: PageKind, products: PageProduct[], notes?: string, reviews?: string, template?: string): string {
   return [
-    `Make a ${PAGE_KIND_LABELS[kind].label.toLowerCase()} page.`,
-    KIND_BRIEF[kind],
+    `Make a ${PAGE_KIND_LABELS[kind].label.toLowerCase()}${kind === "homepage" ? "" : " page"}.`,
+    template ?? KIND_BRIEF[kind],
+    kind === "advertorial" && template ? "Put a clear \"Advertisement\" label (in the page's language) at the very top." : "",
     productsBrief(products, false),
     reviews ?? "",
     notes?.trim() ? `The user's notes (follow them): ${notes.trim().slice(0, MAX_NOTES)}` : "",

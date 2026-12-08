@@ -11,6 +11,7 @@ import { claudeClient } from "./lib/claudeClient";
 import { claimAiRequest } from "./lib/aiQuota";
 import { MAX_NOTES, SCREEN_PAGE_SYSTEM, WRITE_PAGE_SYSTEM, createPrompt, editPrompt, extractHtml, isPageKind, reviewsBrief, writePrompt } from "./lib/screenPage";
 import { readReviews, reviewLinks } from "./lib/pageReviews";
+import { templateBrief, templateById } from "./lib/pageTemplates";
 import { partsNote, screenshotProblem } from "./lib/screenshots";
 import { pexelsSearchUrl, pickPhoto, placeholders, withPhotos, type PhotoCredit } from "./lib/pexels";
 
@@ -50,9 +51,17 @@ export const create = action({
 
 /** A sales page (listicle, advertorial, long sales page) written around the user's product, without a screenshot. */
 export const write = action({
-  args: { kind: v.string(), productIds: v.array(v.id("importedProducts")), notes: v.optional(v.string()), reviewsUrl: v.optional(v.string()) },
+  args: {
+    kind: v.string(),
+    productIds: v.array(v.id("importedProducts")),
+    notes: v.optional(v.string()),
+    reviewsUrl: v.optional(v.string()),
+    template: v.optional(v.string()),
+  },
   handler: async (ctx, args): Promise<{ id: Id<"screenPages"> }> => {
     if (!isPageKind(args.kind)) throw new ConvexError({ code: "BAD_REQUEST", message: "Pick a page type." });
+    const template = args.template ? templateById(args.template) : undefined;
+    if (args.template && template?.kind !== args.kind) throw new ConvexError({ code: "BAD_REQUEST", message: "That template isn't available. Pick another one." });
     if (!args.productIds.length) throw new ConvexError({ code: "BAD_REQUEST", message: "Add the product the page sells first." });
     if (!process.env.ANTHROPIC_API_KEY) throw new ConvexError({ code: "NOT_CONFIGURED", message: "AI isn't set up yet (missing ANTHROPIC_API_KEY)." });
     const pre = await ctx.runQuery(internal.screenPages.before, { token: await signedIn(ctx) });
@@ -66,6 +75,7 @@ export const write = action({
       kind: args.kind,
       productIds: args.productIds,
       ...(reviewLinks(args.reviewsUrl).length ? { reviewsUrl: reviewLinks(args.reviewsUrl).join("\n") } : {}),
+      ...(template ? { template: template.id } : {}),
       ...(notes ? { notes } : {}),
     });
     await ctx.scheduler.runAfter(0, internal.screenPagesAi.run, { id });
@@ -115,6 +125,11 @@ async function realPhotos(html: string): Promise<{ html: string; credits: PhotoC
   return { html: withPhotos(html, photos), credits };
 }
 
+const templateBriefFor = (id: string) => {
+  const t = templateById(id);
+  return t ? templateBrief(t) : undefined;
+};
+
 /** Makes the page (or applies the pending change) and saves it; a failure is saved on the page. */
 export const run = internalAction({
   args: { id: v.id("screenPages") },
@@ -155,7 +170,7 @@ export const run = internalAction({
         page.pending && page.html
           ? editPrompt(page.html, page.pending, note)
           : kind
-            ? writePrompt(kind, products, page.notes, reviews)
+            ? writePrompt(kind, products, page.notes, reviews, page.template ? templateBriefFor(page.template) : undefined)
             : createPrompt(note, page.notes, products);
       // About 450 s for 16k tokens. Capped at 7 minutes with no retries, so with the photo searches (2 min at most) it
       // ends inside Convex's 10-minute action limit and a slow answer is saved as a failure instead of stopping mid-way.

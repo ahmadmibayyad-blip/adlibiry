@@ -96,6 +96,7 @@ import type * as lib_knowledge from "../lib/knowledge.js";
 import type * as lib_metaAdLibrary from "../lib/metaAdLibrary.js";
 import type * as lib_northStar from "../lib/northStar.js";
 import type * as lib_pageReviews from "../lib/pageReviews.js";
+import type * as lib_pageTemplates from "../lib/pageTemplates.js";
 import type * as lib_pagination from "../lib/pagination.js";
 import type * as lib_politeFetch from "../lib/politeFetch.js";
 import type * as lib_priceParse from "../lib/priceParse.js";
@@ -300,6 +301,7 @@ declare const fullApi: ApiFromModules<{
   "lib/metaAdLibrary": typeof lib_metaAdLibrary;
   "lib/northStar": typeof lib_northStar;
   "lib/pageReviews": typeof lib_pageReviews;
+  "lib/pageTemplates": typeof lib_pageTemplates;
   "lib/pagination": typeof lib_pagination;
   "lib/politeFetch": typeof lib_politeFetch;
   "lib/priceParse": typeof lib_priceParse;

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useAction, useQuery } from "convex/react";
 import { useNavigate } from "react-router-dom";
-import { FileText, ListOrdered, Newspaper, Wand2 } from "lucide-react";
+import { FileText, Home, LayoutTemplate, ListOrdered, Newspaper, Wand2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api.js";
 import { PAGE_KINDS, PAGE_KIND_LABELS, type PageKind } from "@/convex/lib/screenPage.ts";
+import { PAGE_CATEGORIES, PAGE_TEMPLATES, templateById, type PageCategory } from "@/convex/lib/pageTemplates.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Spinner } from "@/components/ui/spinner.tsx";
 import PageProducts, { type PickedProduct } from "@/pages/dashboard/page-builder/PageProducts.tsx";
@@ -15,13 +16,18 @@ import { cn } from "@/lib/utils.ts";
 // and the AI writes the whole page around it (convex/screenPagesAi.ts write). The page opens in the Builder,
 // where it's previewed, changed in plain words and published to Shopify like a page made from a screenshot.
 
-const ICONS: Record<PageKind, typeof Wand2> = { listicle: ListOrdered, advertorial: Newspaper, sales: FileText };
+const ICONS: Record<PageKind, typeof Wand2> = { listicle: ListOrdered, advertorial: Newspaper, sales: FileText, homepage: Home };
 
 export default function SalesPageStarter() {
   const write = useAction(api.screenPagesAi.write);
   const mine = useQuery(api.screenPages.mine, {});
   const navigate = useNavigate();
   const [kind, setKind] = useState<PageKind>("listicle");
+  const [templateId, setTemplateId] = useState<string | null>(null);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [category, setCategory] = useState<PageCategory | "">("");
+  const template = templateById(templateId ?? undefined);
+  const shownTemplates = PAGE_TEMPLATES.filter((t) => t.kind === kind && (!category || t.categories.includes(category)));
   const [products, setProducts] = useState<PickedProduct[]>([]);
   const [notes, setNotes] = useState("");
   const [reviews, setReviews] = useState("");
@@ -37,6 +43,7 @@ export default function SalesPageStarter() {
         productIds: products.map((p) => p.productId),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         ...(reviews.trim() ? { reviewsUrl: reviews.trim() } : {}),
+        ...(template ? { template: template.id } : {}),
       });
       toast.success(`Writing your ${PAGE_KIND_LABELS[kind].label.toLowerCase()}… It opens in the Builder.`);
       navigate(`/dashboard/page-builder?id=${r.id}`);
@@ -57,7 +64,7 @@ export default function SalesPageStarter() {
           Paste a product link and the AI writes a whole page around it, for your ads to send people to. Change it in your own words, then publish it to your Shopify store.
         </p>
       </div>
-      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Page type">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label="Page type">
         {PAGE_KINDS.map((k) => {
           const Icon = ICONS[k];
           return (
@@ -66,7 +73,10 @@ export default function SalesPageStarter() {
               type="button"
               role="radio"
               aria-checked={kind === k}
-              onClick={() => setKind(k)}
+              onClick={() => {
+                setKind(k);
+                if (template?.kind !== k) setTemplateId(null);
+              }}
               className={cn(
                 "rounded-lg border p-3 text-left transition",
                 kind === k ? "border-primary bg-primary/10" : "border-border hover:border-primary/60",
@@ -79,6 +89,67 @@ export default function SalesPageStarter() {
             </button>
           );
         })}
+      </div>
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" size="sm" variant={showTemplates ? "secondary" : "outline"} onClick={() => setShowTemplates(!showTemplates)} aria-expanded={showTemplates}>
+            <LayoutTemplate className="w-4 h-4 mr-1.5" /> {template ? `Template: ${template.name}` : `Start from a template (${PAGE_TEMPLATES.length})`}
+          </Button>
+          {template ? (
+            <button type="button" onClick={() => setTemplateId(null)} className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
+              <X className="w-3.5 h-3.5" /> No template
+            </button>
+          ) : null}
+        </div>
+        {showTemplates ? (
+          <div className="rounded-lg border border-border p-3 space-y-3">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-muted-foreground">{PAGE_KIND_LABELS[kind].label} templates</span>
+              <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value as PageCategory | "")} className="rounded-md border border-input bg-background px-2 py-1 text-sm">
+                <option value="">All categories</option>
+                {PAGE_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <span className="text-xs text-muted-foreground">Pick a page type above to see its templates.</span>
+            </div>
+            {shownTemplates.length ? (
+              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {shownTemplates.map((t) => (
+                  <li key={t.id}>
+                    <button
+                      type="button"
+                      aria-pressed={templateId === t.id}
+                      onClick={() => {
+                        setTemplateId(t.id);
+                        setShowTemplates(false);
+                      }}
+                      className={cn("w-full h-full text-left rounded-lg border p-3 transition", templateId === t.id ? "border-primary bg-primary/10" : "border-border hover:border-primary/60")}
+                    >
+                      <span className="block text-sm font-medium">{t.name}</span>
+                      <span className="block text-[11px] text-muted-foreground">{t.categories.join(" · ")}</span>
+                      <span className="block text-xs text-muted-foreground mt-1">{t.description}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">No {PAGE_KIND_LABELS[kind].label.toLowerCase()} templates for that category.</p>
+            )}
+          </div>
+        ) : null}
+        {template && !showTemplates ? (
+          <details className="text-xs text-muted-foreground">
+            <summary className="cursor-pointer">On this page ({template.sections.length} sections)</summary>
+            <ol className="list-decimal pl-5 mt-1 space-y-0.5">
+              {template.sections.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ol>
+          </details>
+        ) : null}
       </div>
       <PageProducts
         value={products}
