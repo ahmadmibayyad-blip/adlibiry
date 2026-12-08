@@ -9,7 +9,7 @@ import { stableToken } from "./lib/authIdentity";
 import { claudeErrorMessage } from "./lib/claudeErrors";
 import { claudeClient } from "./lib/claudeClient";
 import { claimAiRequest } from "./lib/aiQuota";
-import { MAX_NOTES, SCREEN_PAGE_SYSTEM, createPrompt, editPrompt, extractHtml } from "./lib/screenPage";
+import { MAX_NOTES, SCREEN_PAGE_SYSTEM, WRITE_PAGE_SYSTEM, createPrompt, editPrompt, extractHtml, isPageKind, writePrompt } from "./lib/screenPage";
 import { partsNote, screenshotProblem } from "./lib/screenshots";
 import { pexelsSearchUrl, pickPhoto, placeholders, withPhotos, type PhotoCredit } from "./lib/pexels";
 
@@ -41,6 +41,30 @@ export const create = action({
       imageIds,
       ...(notes ? { notes } : {}),
       ...(args.productIds?.length ? { productIds: args.productIds } : {}),
+    });
+    await ctx.scheduler.runAfter(0, internal.screenPagesAi.run, { id });
+    return { id };
+  },
+});
+
+/** A sales page (listicle, advertorial, long sales page) written around the user's product, without a screenshot. */
+export const write = action({
+  args: { kind: v.string(), productIds: v.array(v.id("importedProducts")), notes: v.optional(v.string()) },
+  handler: async (ctx, args): Promise<{ id: Id<"screenPages"> }> => {
+    if (!isPageKind(args.kind)) throw new ConvexError({ code: "BAD_REQUEST", message: "Pick a page type." });
+    if (!args.productIds.length) throw new ConvexError({ code: "BAD_REQUEST", message: "Add the product the page sells first." });
+    if (!process.env.ANTHROPIC_API_KEY) throw new ConvexError({ code: "NOT_CONFIGURED", message: "AI isn't set up yet (missing ANTHROPIC_API_KEY)." });
+    const pre = await ctx.runQuery(internal.screenPages.before, { token: await signedIn(ctx) });
+    if (!pre) throw new ConvexError({ code: "UNAUTHENTICATED", message: "Please sign in first." });
+    if (pre.message) throw new ConvexError({ code: "LIMIT", message: pre.message });
+    await claimAiRequest(ctx);
+    const notes = args.notes?.trim().slice(0, MAX_NOTES);
+    const id = await ctx.runMutation(internal.screenPages.insert, {
+      userId: pre.userId,
+      imageIds: [],
+      kind: args.kind,
+      productIds: args.productIds,
+      ...(notes ? { notes } : {}),
     });
     await ctx.scheduler.runAfter(0, internal.screenPagesAi.run, { id });
     return { id };
@@ -104,19 +128,25 @@ export const run = internalAction({
         const type = /^image\/(jpeg|png|webp)$/.test(blob.type) ? (blob.type as "image/jpeg") : "image/jpeg";
         images.push({ type: "image", source: { type: "base64", media_type: type, data: Buffer.from(await blob.arrayBuffer()).toString("base64") } });
       }
-      if (!images.length) {
+      const kind = isPageKind(page.kind) ? page.kind : null;
+      if (!images.length && !kind) {
         await ctx.runMutation(internal.screenPages.fail, { id: args.id, error: "The screenshot is gone. Upload it again." });
         return;
       }
-      const note = partsNote(images.length);
-      const prompt = page.pending && page.html ? editPrompt(page.html, page.pending, note) : createPrompt(note, page.notes, products);
+      if (kind && !page.html && !products.length) {
+        await ctx.runMutation(internal.screenPages.fail, { id: args.id, error: "The product is gone. Add it again." });
+        return;
+      }
+      const note = kind ? "" : partsNote(images.length);
+      const prompt =
+        page.pending && page.html ? editPrompt(page.html, page.pending, note) : kind ? writePrompt(kind, products, page.notes) : createPrompt(note, page.notes, products);
       // About 450 s for 16k tokens. Capped at 7 minutes with no retries, so with the photo searches (2 min at most) it
       // ends inside Convex's 10-minute action limit and a slow answer is saved as a failure instead of stopping mid-way.
       const message = await claudeClient().messages.create(
         {
           model: "claude-opus-5-5",
           max_tokens: 16000,
-          system: SCREEN_PAGE_SYSTEM,
+          system: kind ? WRITE_PAGE_SYSTEM : SCREEN_PAGE_SYSTEM,
           messages: [{ role: "user", content: [...images, { type: "text", text: prompt }] }],
           output_config: { effort: "low" },
         },
@@ -125,7 +155,7 @@ export const run = internalAction({
       const answer = message.content.map((b) => (b.type === "text" ? b.text : "")).join("");
       const html = message.stop_reason === "refusal" ? null : extractHtml(answer);
       if (!html) {
-        await ctx.runMutation(internal.screenPages.fail, { id: args.id, error: "The AI didn't return a page. Try again, or try a clearer screenshot." });
+        await ctx.runMutation(internal.screenPages.fail, { id: args.id, error: kind ? "The AI didn't return a page. Try again." : "The AI didn't return a page. Try again, or try a clearer screenshot." });
         return;
       }
       const real = await realPhotos(html);

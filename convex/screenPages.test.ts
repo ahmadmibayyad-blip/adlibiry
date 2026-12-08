@@ -89,6 +89,34 @@ describe("screenshot to page", () => {
     expect((await me.query(api.screenPages.get, { id }))?.products).toEqual([{ title: "Pillow", imageUrl: "https://cdn.shopify.com/Pillow.jpg", url: "https://mystore.com/products/pillow" }]);
   });
 
+  it("writes a sales page from a product link alone, without a screenshot, and changes it", async () => {
+    const { t, me } = await setup({ role: "admin" });
+    const product = await t.run(async (ctx) => {
+      const user = (await ctx.db.query("users").collect())[0];
+      return ctx.db.insert("importedProducts", { userId: user._id, url: "https://mystore.com/products/pillow", source: "shopify", title: "Pillow", description: "",
+        category: "Other", imageUrl: "https://cdn.shopify.com/Pillow.jpg", images: [], shownPrice: { amount: 349, currency: "DKK" }, createdAt: "2026-12-08" });
+    });
+    await expect(me.action(api.screenPagesAi.write, { kind: "poster", productIds: [product] })).rejects.toThrow(/page type/);
+    await expect(me.action(api.screenPagesAi.write, { kind: "listicle", productIds: [] })).rejects.toThrow(/product/);
+    const asked = stubClaude([page("5 reasons to sleep on Pillow"), page("5 reasons, in Danish")]);
+    const { id } = await me.action(api.screenPagesAi.write, { kind: "listicle", productIds: [product], notes: "Write it in Danish" });
+    await settle(t);
+    const made = await me.query(api.screenPages.get, { id });
+    expect(made).toMatchObject({ status: "ready", title: "5 reasons to sleep on Pillow", kind: "listicle", imageUrls: [] });
+    expect(asked[0].system).toContain("copywriter");
+    expect(asked[0].messages[0].content).toHaveLength(1); // text only, no screenshot
+    const prompt = String(asked[0].messages[0].content[0].text);
+    expect(prompt).toContain("Make a listicle page.");
+    expect(prompt).toContain("The page sells this product:");
+    expect(prompt).not.toContain("screenshot");
+    expect(prompt).toContain("Write it in Danish");
+
+    await me.action(api.screenPagesAi.edit, { id, change: "Shorter intro" });
+    await settle(t);
+    expect(await me.query(api.screenPages.get, { id })).toMatchObject({ status: "ready", lastChange: "Shorter intro" });
+    expect(String(asked[1].messages[0].content[0].text)).toContain("This is the page you built:");
+  });
+
   it("saves why a page failed and keeps the page when a change fails", async () => {
     const { t, me } = await setup({ role: "admin" });
     stubClaude(["Sorry, I can't build that.", page("Second try"), "no html"]);

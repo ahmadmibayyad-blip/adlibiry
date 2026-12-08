@@ -155,7 +155,7 @@ function LandingBuilder() {
                 )}
               >
                 {p.status === "making" ? "Building… " : p.status === "failed" ? "Failed · " : ""}
-                {p.title}
+                {p.kind && p.status === "making" ? "Sales page" : p.title}
               </button>
             ))}
           </div>
@@ -381,7 +381,7 @@ function Result({ page, onRemoved }: { page: PageView; onRemoved: () => void }) 
         <div className="flex gap-1">
           {tabButton("preview", "Preview", Eye)}
           {tabButton("code", "Code", Code2)}
-          {tabButton("screenshot", "Screenshot", ImageIcon)}
+          {page.imageUrls.length ? tabButton("screenshot", "Screenshot", ImageIcon) : null}
         </div>
         {tab === "preview" ? (
           <div className="flex gap-1">

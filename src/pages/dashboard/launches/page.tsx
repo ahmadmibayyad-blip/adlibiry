@@ -15,6 +15,7 @@ import DeleteLaunches from "./_components/DeleteLaunches.tsx";
 import RelaunchDialog from "./_components/RelaunchDialog.tsx";
 import MakeLive from "./_components/MakeLive.tsx";
 import LaunchStarter from "./_components/LaunchStarter.tsx";
+import SalesPageStarter from "./_components/SalesPageStarter.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
 import type { Doc, Id } from "@/convex/_generated/dataModel.d.ts";
@@ -274,6 +275,7 @@ export default function LaunchesPage() {
       </div>
       <p className="text-sm text-muted-foreground mb-6">Products you launched to your Shopify store, with their ad kits. Launch more from any product page.</p>
       <LaunchStarter />
+      <SalesPageStarter />
       <section aria-labelledby="your-launches">
         <div className="flex items-end justify-between gap-3 flex-wrap mb-3">
           <h2 id="your-launches" className="text-lg font-semibold">
