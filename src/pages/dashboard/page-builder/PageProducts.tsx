@@ -15,7 +15,19 @@ import { errorMessage } from "@/lib/errorMessage.ts";
 
 export type PickedProduct = { productId: Id<"importedProducts">; title: string; imageUrl: string; url: string };
 
-export default function PageProducts({ value, onChange }: { value: PickedProduct[]; onChange: (products: PickedProduct[]) => void }) {
+export default function PageProducts({
+  value,
+  onChange,
+  label = "Products",
+  optional = true,
+  hint,
+}: {
+  value: PickedProduct[];
+  onChange: (products: PickedProduct[]) => void;
+  label?: string;
+  optional?: boolean;
+  hint?: string;
+}) {
   const importLink = useAction(api.productImport.importLink);
   const [link, setLink] = useState("");
   const [open, setOpen] = useState(false);
@@ -45,7 +57,7 @@ export default function PageProducts({ value, onChange }: { value: PickedProduct
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium flex items-center gap-1.5">
-        <Package className="w-4 h-4 text-primary" /> Products <span className="font-normal text-muted-foreground">(optional)</span>
+        <Package className="w-4 h-4 text-primary" /> {label} {optional ? <span className="font-normal text-muted-foreground">(optional)</span> : null}
       </p>
       {value.length ? (
         <ul className="flex flex-wrap gap-2">
@@ -101,8 +113,8 @@ export default function PageProducts({ value, onChange }: { value: PickedProduct
       ) : null}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
       <p className="text-xs text-muted-foreground">
-        The page shows these instead of the screenshot's products: their names, prices and photos, and every buy button goes to them. Up to {MAX_PAGE_PRODUCTS}; the first
-        is the main one. AliExpress links can take up to a minute.
+        {hint ?? <>The page shows these instead of the screenshot's products: their names, prices and photos, and every buy button goes to them. Up to {MAX_PAGE_PRODUCTS}; the first
+        is the main one. AliExpress links can take up to a minute.</>}
       </p>
     </div>
   );

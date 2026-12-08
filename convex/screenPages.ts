@@ -46,7 +46,7 @@ export const mine = query({
     const rows = await ctx.db.query("screenPages").withIndex("by_user", (q) => q.eq("userId", user._id)).order("desc").take(30);
     return {
       ...(await usage(ctx, user)),
-      pages: rows.map((p) => ({ _id: p._id, title: p.title, status: shown(p, Date.now()).status ?? p.status, updatedAt: p.updatedAt })),
+      pages: rows.map((p) => ({ _id: p._id, title: p.title, kind: p.kind, status: shown(p, Date.now()).status ?? p.status, updatedAt: p.updatedAt })),
     };
   },
 });
@@ -119,7 +119,13 @@ export const claimShot = internalMutation({
 });
 
 export const insert = internalMutation({
-  args: { userId: v.id("users"), imageIds: v.array(v.id("_storage")), notes: v.optional(v.string()), productIds: v.optional(v.array(v.id("importedProducts"))) },
+  args: {
+    userId: v.id("users"),
+    imageIds: v.array(v.id("_storage")),
+    notes: v.optional(v.string()),
+    productIds: v.optional(v.array(v.id("importedProducts"))),
+    kind: v.optional(v.string()),
+  },
   handler: async (ctx, args): Promise<Id<"screenPages">> => {
     const now = Date.now();
     // Only the user's own products, each once.
@@ -128,12 +134,14 @@ export const insert = internalMutation({
       const p = await ctx.db.get("importedProducts", id);
       if (p?.userId === args.userId) productIds.push(id);
     }
+    if (args.kind && !productIds.length) throw new ConvexError({ code: "BAD_REQUEST", message: "Add the product the page sells first." });
     await ctx.db.insert("screenPageRuns", { userId: args.userId, at: now });
     return ctx.db.insert("screenPages", {
       userId: args.userId,
       imageIds: args.imageIds,
       ...(args.notes ? { notes: args.notes } : {}),
       ...(productIds.length ? { productIds } : {}),
+      ...(args.kind ? { kind: args.kind } : {}),
       title: "New page",
       status: "making",
       createdAt: now,

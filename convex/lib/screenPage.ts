@@ -23,7 +23,7 @@ export const MAX_PAGE_PRODUCTS = 10;
 export type PageProduct = { title: string; url: string; images: string[]; price?: { amount: number; currency: string } };
 
 /** The products for the AI: what to show and where their buttons go. */
-export function productsBrief(products: PageProduct[]): string {
+export function productsBrief(products: PageProduct[], fromScreenshot = true): string {
   if (!products.length) return "";
   const lines = products.slice(0, MAX_PAGE_PRODUCTS).map((p, i) =>
     [
@@ -37,11 +37,11 @@ export function productsBrief(products: PageProduct[]): string {
   );
   return [
     products.length > 1
-      ? "Show these products instead of the screenshot's, in this order (the first is the main one where the page has one product):"
-      : "The page sells this product instead of the screenshot's:",
+      ? `Show these products${fromScreenshot ? " instead of the screenshot's" : ""}, in this order (the first is the main one where the page has one product):`
+      : `The page sells this product${fromScreenshot ? " instead of the screenshot's" : ""}:`,
     ...lines,
     "Use their names and prices (written the way the page's language writes prices; leave a price out when none is given), their photos instead of " +
-      "placeholders, and their link for every buy, shop and product button and for the product card. Keep the screenshot's layout and style.",
+      "placeholders, and their link for every buy, shop and product button and for the product card." + (fromScreenshot ? " Keep the screenshot's layout and style." : ""),
   ].join("\n");
 }
 
@@ -58,7 +58,7 @@ export function createPrompt(partsNote: string, notes?: string, products: PagePr
 
 export function editPrompt(html: string, change: string, partsNote: string): string {
   return [
-    "This is the page you built from the screenshot:",
+    partsNote ? "This is the page you built from the screenshot:" : "This is the page you built:",
     html,
     partsNote ? `(${partsNote})` : "",
     `Change it as the user asks and keep everything else the same: ${change.trim().slice(0, MAX_NOTES)}`,
@@ -101,3 +101,59 @@ export function pageTitle(html: string): string {
   return (title || h1 || "Untitled page").slice(0, 80);
 }
 
+
+// Sales pages from a product link (Launch → "Sales page from a link"): no screenshot, the AI writes the whole page
+// around the product, in one of the page types that sell for dropshippers.
+
+export const PAGE_KINDS = ["listicle", "advertorial", "sales"] as const;
+export type PageKind = (typeof PAGE_KINDS)[number];
+export const isPageKind = (k: unknown): k is PageKind => typeof k === "string" && (PAGE_KINDS as readonly string[]).includes(k);
+
+export const PAGE_KIND_LABELS: Record<PageKind, { label: string; text: string }> = {
+  listicle: { label: "Listicle", text: "“5 reasons why…”: numbered reasons with photos, built for cold traffic from ads." },
+  advertorial: { label: "Advertorial", text: "Reads like an article: a story, the problem, the discovery, then the offer." },
+  sales: { label: "Sales page", text: "A long product landing page: hero, benefits, how it works, reviews, FAQ and buy box." },
+};
+
+const KIND_BRIEF: Record<PageKind, string> = {
+  listicle: [
+    "Write a listicle pre-sell page: a headline like \"5 Reasons Why [audience] Are Switching To [product]\" (pick the number that fits, 5 to 7),",
+    "a short intro, then each reason as a numbered block with a bold subheading, 2–4 short sentences and a photo, alternating sides on desktop.",
+    "After the reasons: a short summary box with the product photo, the price, a limited-time offer line and a big buy button, a few short reviews and a small FAQ.",
+    "Add a sticky buy button on phones. Clean editorial look: white background, dark text, one accent color for buttons.",
+  ].join(" "),
+  advertorial: [
+    "Write an advertorial: a page that looks like an online magazine article (a small masthead with a made-up neutral magazine name, a category label, the author line and date).",
+    "Headline built on curiosity or a discovery, then a story told in short paragraphs: the everyday problem, why the usual fixes don't work, finding the product,",
+    "how it works in plain words and what changed. Put photos between paragraphs and pull-quotes. Close with an offer box (photo, price, what's included, guarantee) and a buy button,",
+    "then a comments section with a few short reader comments. Serif headline font, readable body text, narrow column like a news site.",
+  ].join(" "),
+  sales: [
+    "Write a long product sales page: hero with the product photo, headline, sub-headline, star rating line, price and buy button;",
+    "a strip of 3–4 benefit icons; problem → solution; how it works in 3 steps; benefits with photos; a comparison table against the usual alternative;",
+    "reviews; guarantee and shipping; FAQ in an accordion; a final call to action. Add a sticky buy button on phones. Modern DTC brand look.",
+  ].join(" "),
+};
+
+export const WRITE_PAGE_SYSTEM = `You are a direct-response copywriter and front-end developer for e-commerce stores. You write pages that sell one product, as one complete HTML file.
+
+- Use Tailwind CSS from <script src="https://cdn.tailwindcss.com"></script> and Google Fonts with a <link>.
+- Write in the language of the product's own text unless the user's notes ask for another language.
+- Sell with benefits the product really has. Never invent medical claims, certifications, awards, press mentions or exact sales numbers. Reviews and reader comments are short and plausible, with first names and an initial only.
+- Use the product's own photos where photos fit. For other images use https://placehold.co/WIDTHxHEIGHT/EEEEEE/999999?text=Short+description. Draw icons as inline SVG.
+- Make it responsive: most visitors come from phone ads.
+- Every buy, shop and product button goes to the product's link. Small plain JavaScript is fine (accordions, sticky bar, countdown); no other scripts or frameworks.
+- Write out every item in full: never leave comments like "<!-- more items here -->".
+- Reply with only the HTML document, from <!DOCTYPE html> to </html>, without explanations.`;
+
+/** The brief for a page written around the products (the first is the one it sells). */
+export function writePrompt(kind: PageKind, products: PageProduct[], notes?: string): string {
+  return [
+    `Make a ${PAGE_KIND_LABELS[kind].label.toLowerCase()} page.`,
+    KIND_BRIEF[kind],
+    productsBrief(products, false),
+    notes?.trim() ? `The user's notes (follow them): ${notes.trim().slice(0, MAX_NOTES)}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}

@@ -15,6 +15,12 @@ const ClonerLayout = lazy(() => import("./pages/cloner/ClonerLayout.tsx"));
 const LaunchesPage = lazy(() => import("./pages/dashboard/launches/page.tsx"));
 const PageBuilderPage = lazy(() => import("./pages/dashboard/page-builder/page.tsx"));
 
+/** A shared page's /dashboard/... link on this site: the short path, keeping its ?query (e.g. the Builder's ?id=). */
+function ShortPath({ to }: { to: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={`${to}${search}${hash}`} replace />;
+}
+
 /** Opens the same path on the main site (links in the shared pages to products, settings, winners…). */
 export function MainSiteRedirect() {
   const { pathname, search, hash } = useLocation();
@@ -47,9 +53,9 @@ export function ClonerRoutes() {
           <Route path="/page-builder" element={<PageBuilderPage />} />
         </Route>
         {/* Links inside the shared pages */}
-        <Route path="/dashboard/launch" element={<Navigate to="/launch" replace />} />
-        <Route path="/dashboard/launches" element={<Navigate to="/launch" replace />} />
-        <Route path="/dashboard/page-builder" element={<Navigate to="/page-builder" replace />} />
+        <Route path="/dashboard/launch" element={<ShortPath to="/launch" />} />
+        <Route path="/dashboard/launches" element={<ShortPath to="/launch" />} />
+        <Route path="/dashboard/page-builder" element={<ShortPath to="/page-builder" />} />
         <Route path="/dashboard/*" element={<MainSiteRedirect />} />
         <Route path="*" element={<Navigate to="/launch" replace />} />
       </Routes>
