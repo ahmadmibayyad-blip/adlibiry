@@ -165,8 +165,13 @@ describe("image search", () => {
     expect(r.ads.some((a) => a._id === mat)).toBe(false);
     expect(r.suppliers).toEqual([{ title: "Pet cooling mat summer", price: 8.5, url: "https://www.aliexpress.com/item/42.html" }]);
     expect(sentToApify[0].imageUrl).toMatch(/^https?:\/\//);
-    // The photo was only stored for the call.
-    expect(await t.run((ctx) => ctx.db.system.query("_storage").collect())).toEqual([]);
+    // The photo was only stored for the call (convex-test can finish the delete a moment after the action returns).
+    let stored = await t.run((ctx) => ctx.db.system.query("_storage").collect());
+    for (let i = 0; i < 50 && stored.length; i++) {
+      await new Promise((r) => setTimeout(r, 20));
+      stored = await t.run((ctx) => ctx.db.system.query("_storage").collect());
+    }
+    expect(stored).toEqual([]);
     vi.unstubAllEnvs();
   });
 

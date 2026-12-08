@@ -117,6 +117,23 @@ describe("screenshot to page", () => {
     expect(String(asked[1].messages[0].content[0].text)).toContain("This is the page you built:");
   });
 
+  it("builds a sales page on a template, and refuses a template of another page type", async () => {
+    const { t, me } = await setup({ role: "admin" });
+    const product = await t.run(async (ctx) => {
+      const user = (await ctx.db.query("users").collect())[0];
+      return ctx.db.insert("importedProducts", { userId: user._id, url: "https://mystore.com/products/mat", source: "shopify", title: "Mat", description: "",
+        category: "Other", imageUrl: "https://cdn.shopify.com/Mat.jpg", images: [], createdAt: "2026-12-08" });
+    });
+    await expect(me.action(api.screenPagesAi.write, { kind: "listicle", productIds: [product], template: "film-homepage" })).rejects.toThrow(/template/);
+    const asked = stubClaude([page("Mat home")]);
+    const { id } = await me.action(api.screenPagesAi.write, { kind: "homepage", productIds: [product], template: "film-homepage" });
+    await settle(t);
+    expect(await me.query(api.screenPages.get, { id })).toMatchObject({ status: "ready", kind: "homepage", template: "film-homepage" });
+    const prompt = String(asked[0].messages[0].content[0].text);
+    expect(prompt).toContain("Make a homepage.");
+    expect(prompt).toContain("2. Film-still hero with a button");
+  });
+
   it("quotes the real reviews from the reviews box word for word, with their source", async () => {
     const { t, me } = await setup({ role: "admin" });
     const product = await t.run(async (ctx) => {

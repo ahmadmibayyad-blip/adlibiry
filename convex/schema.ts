@@ -760,6 +760,8 @@ export default defineSchema({
     kind: v.optional(v.string()),
     // Its reviews box: links whose real reviews the page quotes, each labelled with its source (lib/pageReviews.ts).
     reviewsUrl: v.optional(v.string()),
+    // The page template it's built on (lib/pageTemplates.ts), if any.
+    template: v.optional(v.string()),
     // Published to the user's Shopify store as a page (screenPagesShopify.ts).
     shopify: v.optional(v.object({ shopDomain: v.string(), pageId: v.string(), url: v.string(), adminUrl: v.string(), publishedAt: v.number(), home: v.optional(v.boolean()) })),
     createdAt: v.number(),

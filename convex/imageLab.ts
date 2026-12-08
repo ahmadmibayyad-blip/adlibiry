@@ -39,17 +39,17 @@ export const run = internalAction({
       return;
     }
     const key = process.env.GEMINI_API_KEY?.trim() ?? "";
-    await Promise.all(
-      args.ids.map(async (id, i) => {
-        // Each photo its own take: a variation note keeps them from coming out the same.
-        const image = await generateImage(key, `${args.prompt}\nVariation ${i + 1}: a different angle and composition from the others.`, photo, args.ratio);
-        if ("error" in image) {
-          console.warn("Image Lab failed", image.error.slice(0, 200));
-          await ctx.runMutation(internal.imageLabData.finish, { id, error: "The image model didn't make this photo. Try again." });
-          return;
-        }
-        await ctx.runMutation(internal.imageLabData.finish, { id, storageId: await ctx.storage.store(image) });
-      }),
+    // The model makes them side by side; they're saved one after another.
+    const images = await Promise.all(
+      args.ids.map((_, i) => generateImage(key, `${args.prompt}\nVariation ${i + 1}: a different angle and composition from the others.`, photo, args.ratio)),
     );
+    for (const [i, image] of images.entries()) {
+      if ("error" in image) {
+        console.warn("Image Lab failed", image.error.slice(0, 200));
+        await ctx.runMutation(internal.imageLabData.finish, { id: args.ids[i], error: "The image model didn't make this photo. Try again." });
+        continue;
+      }
+      await ctx.runMutation(internal.imageLabData.finish, { id: args.ids[i], storageId: await ctx.storage.store(image) });
+    }
   },
 });
