@@ -146,4 +146,12 @@ describe("StoreResults", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show all 3 stores" }));
     expect(hosts()).toEqual(["north-alpine.com", "weckmethod.eu", "dramabox.com"]);
   });
+
+  it("offers the impressions filter only when the search has EU reach", () => {
+    const { unmount } = show([store("a.nl", 3), store("b.nl", 5)]);
+    expect(screen.queryByText("Impressions:")).toBeNull();
+    unmount();
+    show([{ ...store("big.nl", 3), reach: 250_000 }, store("b.nl", 5)]);
+    expect(screen.getByText("Impressions:")).toBeInTheDocument();
+  });
 });

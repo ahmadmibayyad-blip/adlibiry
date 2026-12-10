@@ -12,6 +12,8 @@ import { toUsd } from "./lib/priceParse";
 import { inspectHtml } from "./lib/storeInspect";
 import {
   adLibrarySearchUrl,
+  cleanDates,
+  startedIn,
   adMatchesWords,
   adShowsOffer,
   bestSupplierMatch,
@@ -119,6 +121,8 @@ export const create = internalMutation({
     cachedFrom: v.optional(v.id("offerSearches")),
     loose: v.optional(v.boolean()),
     productImage: v.optional(v.string()),
+    dateFrom: v.optional(v.string()),
+    dateTo: v.optional(v.string()),
   },
   handler: async (ctx, args): Promise<Id<"offerSearches">> => {
     const from = args.cachedFrom ? await ctx.db.get("offerSearches", args.cachedFrom) : null;
@@ -143,6 +147,9 @@ export const start = action({
     // A product's keywords (Who else sells this): up to 3, searched loosely, and its photo to compare the ads' pictures with.
     keywords: v.optional(v.array(v.string())),
     productImage: v.optional(v.string()),
+    // Only ads that started running between these days (YYYY-MM-DD), either end can be left out.
+    dateFrom: v.optional(v.string()),
+    dateTo: v.optional(v.string()),
   },
   handler: async (ctx, args): Promise<{ id: Id<"offerSearches">; cached: boolean }> => {
     const identity = await ctx.auth.getUserIdentity();
@@ -156,12 +163,14 @@ export const start = action({
     const phrases = loose ? words : searchPhrases({ offer, country, extra: args.extra, custom: args.custom });
     const productImage = loose && args.productImage && /^https:\/\//.test(args.productImage) ? args.productImage.slice(0, 500) : undefined;
     // A keyword search isn't the same search as those words as an exact phrase, nor as the same words for another product.
-    const key = searchKey(country, loose ? [...phrases.map((p) => `~${p}`), ...(productImage ? [`#${productImage}`] : [])] : phrases);
+    const dates = cleanDates(args.dateFrom, args.dateTo);
+    const dateFields = { ...(dates.from ? { dateFrom: dates.from } : {}), ...(dates.to ? { dateTo: dates.to } : {}) };
+    const key = searchKey(country, loose ? [...phrases.map((p) => `~${p}`), ...(productImage ? [`#${productImage}`] : [])] : phrases, dates);
 
     const b = await ctx.runQuery(internal.offerSearch.before, { token: stableToken(identity), key });
     if (!b) throw new ConvexError({ code: "UNAUTHENTICATED", message: "Please sign in first." });
     if (b.cached) {
-      const id = await ctx.runMutation(internal.offerSearch.create, { userId: b.userId, key, country, ...(offer ? { offer } : {}), ...(loose ? { loose } : {}), ...(productImage ? { productImage } : {}), phrases, cachedFrom: b.cached._id });
+      const id = await ctx.runMutation(internal.offerSearch.create, { userId: b.userId, key, country, ...(offer ? { offer } : {}), ...(loose ? { loose } : {}), ...(productImage ? { productImage } : {}), ...dateFields, phrases, cachedFrom: b.cached._id });
       return { id, cached: true };
     }
     if (b.used >= b.limit) {
@@ -175,7 +184,7 @@ export const start = action({
     }
 
     const runToken = crypto.randomUUID().replace(/-/g, "");
-    const id = await ctx.runMutation(internal.offerSearch.create, { userId: b.userId, key, country, ...(offer ? { offer } : {}), ...(loose ? { loose } : {}), ...(productImage ? { productImage } : {}), phrases, runToken });
+    const id = await ctx.runMutation(internal.offerSearch.create, { userId: b.userId, key, country, ...(offer ? { offer } : {}), ...(loose ? { loose } : {}), ...(productImage ? { productImage } : {}), ...dateFields, phrases, runToken });
     try {
       await ctx.runAction(internal.apify.startTrackedRun, {
         token: runToken,
@@ -183,7 +192,7 @@ export const start = action({
         keyword: phrases.join(" | ").slice(0, 200),
         niche: "General",
         maxAds: MAX_ADS,
-        urls: phrases.map((p) => adLibrarySearchUrl(country, p, !loose)),
+        urls: phrases.map((p) => adLibrarySearchUrl(country, p, !loose, dates)),
         trigger: "offer",
       });
     } catch (e) {
@@ -225,7 +234,7 @@ export const findMore = action({
         keyword: phrases.join(" | ").slice(0, 200),
         niche: "General",
         maxAds: MAX_ADS,
-        urls: phrases.map((p) => adLibrarySearchUrl(row.country, p)),
+        urls: phrases.map((p) => adLibrarySearchUrl(row.country, p, true, row.dates)),
         trigger: "offer",
       });
     } catch (e) {
@@ -246,7 +255,7 @@ export const runningForToken = internalQuery({
   args: { runToken: v.string() },
   handler: async (ctx, args) => {
     const rows = await ctx.db.query("offerSearches").withIndex("by_token", (q) => q.eq("runToken", args.runToken)).take(100);
-    return rows.filter((r) => r.status === "running").map((r) => ({ _id: r._id, offer: r.offer, phrases: r.phrases, daily: !!r.daily, loose: !!r.loose, productImage: r.productImage }));
+    return rows.filter((r) => r.status === "running").map((r) => ({ _id: r._id, offer: r.offer, phrases: r.phrases, daily: !!r.daily, loose: !!r.loose, productImage: r.productImage, dates: cleanDates(r.dateFrom, r.dateTo) }));
   },
 });
 
@@ -278,7 +287,7 @@ export const moreForToken = internalQuery({
     const rows = await ctx.db.query("offerSearches").withIndex("by_more_token", (q) => q.eq("moreRunToken", args.runToken)).take(10);
     return rows
       .filter((r) => r.moreStatus === "running")
-      .map((r) => ({ _id: r._id, offer: r.offer, country: r.country, adsFound: r.adsFound, stores: (r.stores ?? []) as FoundStore[] }));
+      .map((r) => ({ _id: r._id, offer: r.offer, country: r.country, dates: cleanDates(r.dateFrom, r.dateTo), adsFound: r.adsFound, stores: (r.stores ?? []) as FoundStore[] }));
   },
 });
 
@@ -325,7 +334,7 @@ export const moreRow = internalQuery({
   args: { id: v.id("offerSearches") },
   handler: async (ctx, args) => {
     const r = await ctx.db.get("offerSearches", args.id);
-    return r ? { offer: r.offer as OfferId, country: r.country } : null;
+    return r ? { offer: r.offer as OfferId, country: r.country, dates: cleanDates(r.dateFrom, r.dateTo) } : null;
   },
 });
 
@@ -556,7 +565,7 @@ export const finish = internalAction({
       for (const row of moreRows) {
         const offer = (row.offer as OfferId | undefined) ?? null;
         const counted = new Set(row.stores.flatMap((st) => st.adIds ?? []));
-        const kept = ads.filter((a) => !counted.has(a.id) && adShowsOffer(a, offer, offer ? morePhrases(offer, row.country) : []));
+        const kept = ads.filter((a) => !counted.has(a.id) && startedIn(a, row.dates) && adShowsOffer(a, offer, offer ? morePhrases(offer, row.country) : []));
         const found = groupByStore(kept);
         const have = new Set(row.stores.map((st) => st.host));
         const [fresh] = await buildStores(ctx, [found.filter((st) => !have.has(st.host)).slice(0, STORES_KEPT)], true);
@@ -571,7 +580,8 @@ export const finish = internalAction({
       // The daily research searches every offer at once; a user's search one offer, or their own words.
       const offers: (OfferId | null)[] = row.daily ? OFFER_IDS : [(row.offer as OfferId | undefined) ?? null];
       // A product search with a photo keeps every ad Meta found: the picture check decides (whoElse.matchPictures).
-      const kept = row.loose && row.productImage ? ads : ads.filter((a) => (row.loose ? adMatchesWords(a, row.phrases) : offers.some((o) => adShowsOffer(a, o, row.phrases))));
+      const inDates = ads.filter((a) => startedIn(a, row.dates));
+      const kept = row.loose && row.productImage ? inDates : inDates.filter((a) => (row.loose ? adMatchesWords(a, row.phrases) : offers.some((o) => adShowsOffer(a, o, row.phrases))));
       return { id: row._id, adsFound: kept.length, stores: groupByStore(kept).slice(0, STORES_KEPT), pictures: !!row.productImage };
     });
     // Users' searches get the AliExpress match; the daily research doesn't.
@@ -627,7 +637,7 @@ export const get = query({
     if (!identity) return null;
     const s = await ctx.db.get("offerSearches", args.id);
     if (!s) return null;
-    return { _id: s._id, country: s.country, offer: s.offer, phrases: s.phrases, status: s.status, createdAt: s.createdAt, finishedAt: s.finishedAt, error: s.error, adsFound: s.adsFound, moreStatus: s.moreStatus, productImage: s.productImage, pictureStatus: s.pictureStatus, stores: (s.stores ?? []) as FoundStore[] };
+    return { _id: s._id, country: s.country, offer: s.offer, phrases: s.phrases, status: s.status, createdAt: s.createdAt, finishedAt: s.finishedAt, error: s.error, adsFound: s.adsFound, moreStatus: s.moreStatus, productImage: s.productImage, pictureStatus: s.pictureStatus, dateFrom: s.dateFrom, dateTo: s.dateTo, stores: (s.stores ?? []) as FoundStore[] };
   },
 });
 

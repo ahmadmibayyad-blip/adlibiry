@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   adLink,
+  cleanDates,
+  startedIn,
   adLibrarySearchUrl,
   adMatchesWords,
   adShowsOffer,
@@ -174,6 +176,35 @@ describe("Offer Search store details", () => {
     expect(filterStores(stores, { minDays: 30, country: "SE" }).map((s) => s.host)).toEqual(["c.se"]);
     // The page's list is left as it was.
     expect(stores.map((s) => s.host)).toEqual(["a.dk", "b.dk", "c.se"]);
+  });
+
+  it("filters stores by impressions (EU reach)", () => {
+    const st = (host: string, reach?: number): FoundStore => ({ host, advertisers: [], ads: 1, copies: 1, oldestDays: 1, offers: [], productPaths: [], sample: [], ...(reach ? { reach } : {}) });
+    const stores = [st("a.dk", 900), st("b.dk", 12_000), st("c.dk", 250_000), st("d.dk")];
+    expect(filterStores(stores, { minReach: 10_000, sort: "reach" }).map((s) => s.host)).toEqual(["c.dk", "b.dk"]);
+    expect(filterStores(stores, { minReach: 0 })).toHaveLength(4);
+  });
+
+  it("asks Meta for ads that started in the chosen days, and keeps those searches apart", () => {
+    const url = new URL(adLibrarySearchUrl("DK", "2 for 1", true, { from: "2026-11-01", to: "2026-11-30" }));
+    expect(url.searchParams.get("start_date[min]")).toBe("2026-11-01");
+    expect(url.searchParams.get("start_date[max]")).toBe("2026-11-30");
+    expect(new URL(adLibrarySearchUrl("DK", "2 for 1")).searchParams.has("start_date[min]")).toBe(false);
+    expect(searchKey("DK", ["a"], { from: "2026-11-01" })).not.toBe(searchKey("DK", ["a"]));
+    expect(searchKey("DK", ["a"], {})).toBe(searchKey("DK", ["a"]));
+  });
+
+  it("cleans the dates and keeps ads that started inside them", () => {
+    const now = Date.parse("2026-12-10T12:00:00Z");
+    expect(cleanDates("2026-11-30", "2026-11-01", now)).toEqual({ from: "2026-11-01", to: "2026-11-30" });
+    expect(cleanDates("nope", "2027-01-01", now)).toEqual({ to: "2026-12-10" });
+    expect(cleanDates("2026-02-31", undefined, now)).toEqual({});
+    const dates = { from: "2026-11-01", to: "2026-11-30" };
+    expect(startedIn({ startMs: Date.parse("2026-11-30T23:00:00Z") }, dates)).toBe(true);
+    expect(startedIn({ startMs: Date.parse("2026-12-01T00:00:00Z") }, dates)).toBe(false);
+    expect(startedIn({ startMs: Date.parse("2026-10-31T23:59:00Z") }, dates)).toBe(false);
+    expect(startedIn({}, dates)).toBe(true);
+    expect(startedIn({ startMs: 1 }, undefined)).toBe(true);
   });
 
   it("searches Finland in Finnish and the Gulf in Arabic, and keeps the daily research on the original offers and countries", () => {

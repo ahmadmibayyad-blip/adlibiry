@@ -57,6 +57,15 @@ describe("Offer Search page", () => {
     expect(screen.queryByRole("button", { name: /Find more/ })).toBeNull();
   });
 
+  it("searches only the ads that started in the chosen dates", async () => {
+    start.mockClear();
+    show();
+    fireEvent.change(screen.getByLabelText("Ads started from"), { target: { value: "2026-11-01" } });
+    fireEvent.change(screen.getByLabelText("Ads started to"), { target: { value: "2026-11-30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith(expect.objectContaining({ dateFrom: "2026-11-01", dateTo: "2026-11-30" })));
+  });
+
   it("lets a failed Find more be tried again", async () => {
     state.search = done({ moreStatus: "failed" });
     show();

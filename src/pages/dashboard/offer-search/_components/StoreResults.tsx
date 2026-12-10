@@ -47,6 +47,9 @@ function money(n: number, currency?: string): string {
   return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
 
+/** The impressions to filter by: Meta publishes an ad's reach (people who saw it) for EU and UK ads. */
+const REACH_STEPS: [number, string][] = [[1_000, "1K"], [5_000, "5K"], [10_000, "10K"], [50_000, "50K"], [100_000, "100K"], [500_000, "500K"], [1_000_000, "1M"]];
+
 export function StoreResults({ stores, country, showCountry, pictures }: { stores: FoundStore[]; country?: string; showCountry?: boolean; pictures?: boolean }) {
   // Searches since the dropshipper score open on likely dropshippers, most likely first; older ones as before.
   const scored = stores.some((s) => s.dropship);
@@ -54,6 +57,7 @@ export function StoreResults({ stores, country, showCountry, pictures }: { store
   const [platform, setPlatform] = useHistoryState("offerStores.platform", pictures ? SAME : scored ? LIKELY : ANY);
   const [minAds, setMinAds] = useHistoryState("offerStores.minAds", ANY);
   const [minDays, setMinDays] = useHistoryState("offerStores.minDays", ANY);
+  const [minReach, setMinReach] = useHistoryState("offerStores.minReach", ANY);
   const [sort, setSort] = useHistoryState<StoreSort>("offerStores.sort", pictures ? "match" : scored ? "dropship" : "ads");
   const [where, setWhere] = useHistoryState("offerStores.where", ANY);
   const [shown, setShown] = useHistoryState("offerStores.shown", PAGE);
@@ -69,10 +73,11 @@ export function StoreResults({ stores, country, showCountry, pictures }: { store
         ...(TYPES.includes(platform as StoreType) ? { type: platform as StoreType } : {}),
         minAds: minAds === ANY ? 0 : Number(minAds),
         minDays: minDays === ANY ? 0 : Number(minDays),
+        minReach: minReach === ANY ? 0 : Number(minReach),
         ...(where !== ANY ? { country: where } : {}),
         sort,
       }),
-    [stores, platform, minAds, minDays, where, sort],
+    [stores, platform, minAds, minDays, minReach, where, sort],
   );
   const visible = list.slice(0, shown);
   const states = useQuery(api.offerSearch.storeStates, { hosts: visible.map((s) => s.host) });
@@ -124,6 +129,15 @@ export function StoreResults({ stores, country, showCountry, pictures }: { store
           options={[{ value: ANY, label: "Any" }, ...["7", "30", "90"].map((n) => ({ value: n, label: `${n}+ days` }))]}
           active={minDays !== ANY}
         />
+        {hasReach ? (
+          <FilterSelect
+            label="Impressions"
+            value={minReach}
+            onChange={setMinReach}
+            options={[{ value: ANY, label: "Any" }, ...REACH_STEPS.map(([n, label]) => ({ value: String(n), label: `${label}+` }))]}
+            active={minReach !== ANY}
+          />
+        ) : null}
         <FilterSelect
           label="Sort"
           value={sort}
