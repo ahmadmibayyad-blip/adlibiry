@@ -49,7 +49,7 @@
       </div>
     </div>
   </section>
-{%- elsif request.design_mode -%}
+{%- elsif request.design_mode or theme.role != 'main' -%}
   <section class="section"><div class="page-width"><p class="note center">{{ 'products.reviews_empty_editor' | t }}</p></div></section>
 {%- endif -%}
 

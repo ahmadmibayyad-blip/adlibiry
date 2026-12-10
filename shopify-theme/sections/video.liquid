@@ -4,7 +4,7 @@
 {%- endcomment -%}
 {%- assign has_video = false -%}
 {%- if section.settings.video != blank or section.settings.video_url != blank -%}{%- assign has_video = true -%}{%- endif -%}
-{%- if has_video or request.design_mode -%}
+{%- if has_video or request.design_mode or theme.role != 'main' -%}
   <section class="section scheme-{{ section.settings.scheme }}" id="Video-{{ section.id }}">
     <div class="page-width page-width--narrow">
       {%- if section.settings.heading != blank or section.settings.text != blank -%}
