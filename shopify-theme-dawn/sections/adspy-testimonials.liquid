@@ -64,7 +64,7 @@
       </div>
     </div>
   </div>
-{%- elsif request.design_mode -%}
+{%- elsif request.design_mode or theme.role != 'main' -%}
   <div class="page-width" style="padding: 3rem 1.5rem; text-align: center;"><p>{{ 'adspy.reviews_empty_editor' | t }}</p></div>
 {%- endif -%}
 
