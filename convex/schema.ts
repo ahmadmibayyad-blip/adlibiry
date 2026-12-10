@@ -480,6 +480,8 @@ export default defineSchema({
     moreRunToken: v.optional(v.string()), // "Find more": its Apify run (offerSearch.findMore)
     moreStatus: v.optional(v.string()),   // running | done | failed
     moreAt: v.optional(v.string()),       // when Find more ran (counts as a search that day)
+    dateFrom: v.optional(v.string()),     // only ads that started on or after this day (YYYY-MM-DD)
+    dateTo: v.optional(v.string()),       // ...and on or before this day
   })
     .index("by_user", ["userId", "createdAt"])
     .index("by_key", ["key", "createdAt"])

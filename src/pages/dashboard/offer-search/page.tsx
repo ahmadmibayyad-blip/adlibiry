@@ -40,6 +40,9 @@ function OfferSearchForm() {
   const country = picked ?? (target && OFFER_COUNTRIES[target] ? target : "DK");
   const [extra, setExtra] = useState("");
   const [custom, setCustom] = useState(words ?? "");
+  // Only ads that started running in these days (both optional).
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [busy, setBusy] = useState(false);
   const id = params.get("id") as Id<"offerSearches"> | null;
   const search = useQuery(api.offerSearch.get, id ? { id } : "skip");
@@ -52,7 +55,7 @@ function OfferSearchForm() {
   const run = async () => {
     setBusy(true);
     try {
-      const r = await start({ country, ...(offer === "custom" ? { custom } : { offer }), ...(extra.trim() ? { extra } : {}) });
+      const r = await start({ country, ...(offer === "custom" ? { custom } : { offer }), ...(extra.trim() ? { extra } : {}), ...(dateFrom ? { dateFrom } : {}), ...(dateTo ? { dateTo } : {}) });
       setParams({ id: r.id });
       if (r.cached) toast.success("Someone ran this search in the last hours: here are those results.");
     } catch (err) {
@@ -113,6 +116,14 @@ function OfferSearchForm() {
             <Input className="h-10 sm:h-8 w-full sm:w-60" name="offer-words" aria-label="Your own offer words" autoComplete="off" value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="e.g. 3 for 2, in the country's language" />
           ) : null}
           <Input className="h-10 sm:h-8 w-full sm:w-56" name="product-word" aria-label="Product word (optional)" autoComplete="off" value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="Product word (optional), e.g. hund" />
+          <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title="Only ads that started running on or after this day">
+            Ads started from
+            <Input type="date" className="h-10 sm:h-8 w-40" name="date-from" aria-label="Ads started from" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} />
+          </label>
+          <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title="Only ads that started running on or before this day">
+            to
+            <Input type="date" className="h-10 sm:h-8 w-40" name="date-to" aria-label="Ads started to" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} />
+          </label>
           <Button type="submit" size="sm" className="h-10 sm:h-8" disabled={busy || (offer === "custom" && !custom.trim())}>
             {busy ? <Spinner className="w-4 h-4 mr-2" /> : <Search className="w-4 h-4 mr-2" />}
             Search
@@ -151,6 +162,7 @@ function Results({ search }: { search: SearchView }) {
   const head = (
     <p className="text-sm text-muted-foreground">
       {OFFER_COUNTRIES[search.country]?.name ?? search.country} · searched for {search.phrases.map((p) => `“${p}”`).join(" and ")}
+      {search.dateFrom || search.dateTo ? ` · ads started ${search.dateFrom ? `from ${search.dateFrom}` : ""}${search.dateFrom && search.dateTo ? " " : ""}${search.dateTo ? `to ${search.dateTo}` : ""}` : ""}
     </p>
   );
   if (search.status === "running") {

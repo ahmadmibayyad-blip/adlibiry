@@ -349,11 +349,37 @@ export function dailyOfferPhrases(country: string): { offer: OfferId; phrase: st
 }
 
 /** The cache key: the same search within a few hours is answered from the last one, for everyone. */
-export function searchKey(country: string, phrases: string[]): string {
-  return `${country.toUpperCase()}|${phrases.map((p) => p.toLowerCase()).sort().join("|")}`;
+export function searchKey(country: string, phrases: string[], dates?: AdDates): string {
+  const when = dates?.from || dates?.to ? `|@${dates.from ?? ""}..${dates.to ?? ""}` : "";
+  return `${country.toUpperCase()}|${phrases.map((p) => p.toLowerCase()).sort().join("|")}${when}`;
 }
 
-export function adLibrarySearchUrl(country: string, phrase: string, exact = true): string {
+/** The days (YYYY-MM-DD) the searched ads started running between; either end can be open. */
+export type AdDates = { from?: string; to?: string };
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const validDay = (d: unknown): d is string => typeof d === "string" && DAY.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
+
+/** The dates a search was asked for, cleaned: real days only, not in the future, from before to (swapped when the wrong way round). */
+export function cleanDates(from: unknown, to: unknown, now = Date.now()): AdDates {
+  const today = new Date(now).toISOString().slice(0, 10);
+  let a = validDay(from) ? from : undefined;
+  let b = validDay(to) ? to : undefined;
+  if (a && a > today) a = today;
+  if (b && b > today) b = today;
+  if (a && b && a > b) [a, b] = [b, a];
+  return { ...(a ? { from: a } : {}), ...(b ? { to: b } : {}) };
+}
+
+/** Whether an ad started in the dates (an ad with no start date stays: Meta didn't say). */
+export function startedIn(ad: Pick<SearchAd, "startMs">, dates: AdDates | undefined): boolean {
+  if (!dates || ad.startMs === undefined) return true;
+  if (dates.from && ad.startMs < Date.parse(`${dates.from}T00:00:00Z`)) return false;
+  if (dates.to && ad.startMs >= Date.parse(`${dates.to}T00:00:00Z`) + 86_400_000) return false;
+  return true;
+}
+
+export function adLibrarySearchUrl(country: string, phrase: string, exact = true, dates?: AdDates): string {
   // Offers as exact phrases ("keyword_unordered" let "2+1 gratis" match every ad that merely says "gratis"); a product's
   // words loosely, since sellers name the same product in many ways.
   const p = new URLSearchParams({
@@ -363,6 +389,8 @@ export function adLibrarySearchUrl(country: string, phrase: string, exact = true
     q: exact ? `"${phrase}"` : phrase,
     search_type: exact ? "keyword_exact_phrase" : "keyword_unordered",
     media_type: "all",
+    ...(dates?.from ? { "start_date[min]": dates.from } : {}),
+    ...(dates?.to ? { "start_date[max]": dates.to } : {}),
   });
   return `https://www.facebook.com/ads/library/?${p.toString()}`;
 }
@@ -826,7 +854,7 @@ export function storeTrend(s: Pick<FoundStore, "ads" | "copies" | "reach" | "old
 }
 
 export type StoreSort = "ads" | "days" | "reach" | "dropship" | "match" | "scaling";
-export type StoreFilter = { shopifyOnly?: boolean; likelyOnly?: boolean; sameProduct?: boolean; type?: StoreType; minAds?: number; minDays?: number; country?: string; sort?: StoreSort };
+export type StoreFilter = { shopifyOnly?: boolean; likelyOnly?: boolean; sameProduct?: boolean; type?: StoreType; minAds?: number; minDays?: number; minReach?: number; country?: string; sort?: StoreSort };
 
 // Likely dropshippers first: hero, niche, general (and likely ones from before store types), then the rest.
 const TYPE_ORDER: Record<StoreType, number> = { hero: 0, niche: 1, general: 2, brand: 4 };
@@ -835,7 +863,7 @@ const typeRank = (s: FoundStore) => (s.dropship?.type ? TYPE_ORDER[s.dropship.ty
 /** The page's filters and sorting over a search's stores (Offer Search and Admin → Offer research). */
 export function filterStores(stores: FoundStore[], f: StoreFilter): FoundStore[] {
   const out = stores.filter(
-    (s) => (!f.shopifyOnly || s.shopify) && (!f.likelyOnly || s.dropship?.likely) && (!f.type || s.dropship?.type === f.type) && (!f.sameProduct || (s.match ?? 0) >= SAME_PRODUCT_MATCH) && s.ads >= (f.minAds ?? 0) && s.oldestDays >= (f.minDays ?? 0) && (!f.country || s.country === f.country),
+    (s) => (!f.shopifyOnly || s.shopify) && (!f.likelyOnly || s.dropship?.likely) && (!f.type || s.dropship?.type === f.type) && (!f.sameProduct || (s.match ?? 0) >= SAME_PRODUCT_MATCH) && s.ads >= (f.minAds ?? 0) && s.oldestDays >= (f.minDays ?? 0) && (s.reach ?? 0) >= (f.minReach ?? 0) && (!f.country || s.country === f.country),
   );
   if (f.sort === "match") return out.sort((a, b) => (b.match ?? -1) - (a.match ?? -1) || b.ads - a.ads);
   if (f.sort === "scaling") return out.sort((a, b) => scalingScore(b) - scalingScore(a) || (b.reach ?? 0) - (a.reach ?? 0) || b.ads - a.ads);
