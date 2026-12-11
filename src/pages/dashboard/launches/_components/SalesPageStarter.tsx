@@ -8,6 +8,8 @@ import { PAGE_KINDS, PAGE_KIND_LABELS, type PageKind } from "@/convex/lib/screen
 import { PAGE_CATEGORIES, PAGE_TEMPLATES, templateById, type PageCategory } from "@/convex/lib/pageTemplates.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Spinner } from "@/components/ui/spinner.tsx";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog.tsx";
+import TemplatePreview from "./TemplatePreview.tsx";
 import { MAX_PAGE_PRODUCTS } from "@/convex/lib/screenPage.ts";
 import PageProducts, { type PickedProduct } from "@/pages/dashboard/page-builder/PageProducts.tsx";
 import { errorMessage } from "@/lib/errorMessage.ts";
@@ -27,8 +29,11 @@ export default function SalesPageStarter() {
   const [kind, setKind] = useState<PageKind>("listicle");
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
+  // The template being looked at (its layout drawn larger).
+  const [looking, setLooking] = useState<string | null>(null);
   const [category, setCategory] = useState<PageCategory | "">("");
   const template = templateById(templateId ?? undefined);
+  const lookAt = templateById(looking ?? undefined);
   const shownTemplates = PAGE_TEMPLATES.filter((t) => t.kind === kind && (!category || t.categories.includes(category)));
   const [products, setProducts] = useState<PickedProduct[]>([]);
   // A link typed in the product box but not added with "Add": the button still works with it.
@@ -130,19 +135,32 @@ export default function SalesPageStarter() {
               <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {shownTemplates.map((t) => (
                   <li key={t.id}>
-                    <button
-                      type="button"
-                      aria-pressed={templateId === t.id}
-                      onClick={() => {
-                        setTemplateId(t.id);
-                        setShowTemplates(false);
-                      }}
-                      className={cn("w-full h-full text-left rounded-lg border p-3 transition", templateId === t.id ? "border-primary bg-primary/10" : "border-border hover:border-primary/60")}
-                    >
-                      <span className="block text-sm font-medium">{t.name}</span>
-                      <span className="block text-[11px] text-muted-foreground">{t.categories.join(" · ")}</span>
-                      <span className="block text-xs text-muted-foreground mt-1">{t.description}</span>
-                    </button>
+                    <div className={cn("h-full rounded-lg border overflow-hidden transition flex flex-col", templateId === t.id ? "border-primary bg-primary/10" : "border-border hover:border-primary/60")}>
+                      <button
+                        type="button"
+                        onClick={() => setLooking(t.id)}
+                        aria-label={`See how ${t.name} looks`}
+                        className="block w-full h-40 overflow-hidden border-b border-border bg-muted/40 relative text-left"
+                      >
+                        <div className="origin-top-left pointer-events-none" style={{ transform: "scale(0.9)", width: 300 }}>
+                          <TemplatePreview template={t} label={false} />
+                        </div>
+                        <span className="absolute bottom-1.5 right-1.5 rounded bg-background/90 px-1.5 py-0.5 text-[10px] font-medium">See the layout</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={templateId === t.id}
+                        onClick={() => {
+                          setTemplateId(t.id);
+                          setShowTemplates(false);
+                        }}
+                        className="w-full flex-1 text-left p-3"
+                      >
+                        <span className="block text-sm font-medium">{t.name}</span>
+                        <span className="block text-[11px] text-muted-foreground">{t.categories.join(" · ")}</span>
+                        <span className="block text-xs text-muted-foreground mt-1">{t.description}</span>
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -204,6 +222,40 @@ export default function SalesPageStarter() {
         </Button>
         {left !== null ? <span className="text-xs text-muted-foreground">{left} pages or changes left today</span> : null}
       </div>
+      <Dialog open={!!lookAt} onOpenChange={(open) => !open && setLooking(null)}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{lookAt?.name}</DialogTitle>
+            <DialogDescription>
+              The layout and colours of this template, section by section. A sketch: the AI writes the real text and chooses the photos for your product.
+            </DialogDescription>
+          </DialogHeader>
+          {lookAt ? (
+            <div className="space-y-3">
+              <div className="flex justify-center rounded-lg border border-border overflow-hidden">
+                <TemplatePreview template={lookAt} />
+              </div>
+              <ol className="list-decimal pl-5 text-xs text-muted-foreground space-y-0.5">
+                {lookAt.sections.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ol>
+              <p className="text-xs text-muted-foreground">Look: {lookAt.look}</p>
+              <Button
+                type="button"
+                className="w-full"
+                onClick={() => {
+                  setTemplateId(lookAt.id);
+                  setShowTemplates(false);
+                  setLooking(null);
+                }}
+              >
+                Use this template
+              </Button>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
