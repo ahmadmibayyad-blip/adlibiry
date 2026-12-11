@@ -2,6 +2,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { askKimi, shouldUseKimi } from "./kimiFallback";
+import type { AiProvider } from "./aiProvider";
 
 // One place to build the Claude client. ANTHROPIC_WORKSPACE_ID is only needed
 // when the API key isn't scoped to a workspace (Anthropic then asks for the
@@ -10,13 +11,22 @@ import { askKimi, shouldUseKimi } from "./kimiFallback";
 // With KIMI_API_KEY set, a call that fails for billing, overload, rate limits or
 // an outage is answered by Kimi instead (lib/kimiFallback.ts); KIMI_MODEL picks
 // the model. If Kimi fails too, the caller gets Claude's error as before.
-export function claudeClient(): Anthropic {
+export function claudeClient(provider: AiProvider = "claude"): Anthropic {
   const workspaceId = process.env.ANTHROPIC_WORKSPACE_ID?.trim();
   const client = new Anthropic({
     apiKey: process.env.ANTHROPIC_API_KEY,
     ...(workspaceId ? { defaultHeaders: { "anthropic-workspace-id": workspaceId } } : {}),
   });
   const kimiKey = process.env.KIMI_API_KEY?.trim();
+  if (provider === "kimi") {
+    // The user chose Kimi: every call goes to it directly (no Claude first), tools and streaming aren't used by these callers.
+    if (!kimiKey) throw new Error("Kimi isn't switched on yet (KIMI_API_KEY).");
+    const direct = (params: unknown, options?: { timeout?: number }) =>
+      askKimi(params as Parameters<typeof askKimi>[0], { apiKey: kimiKey, model: process.env.KIMI_MODEL?.trim(), ...(options?.timeout ? { timeoutMs: options.timeout } : {}) });
+    client.messages.create = direct as unknown as typeof client.messages.create;
+    client.messages.parse = direct as unknown as typeof client.messages.parse;
+    return client;
+  }
   if (!kimiKey) return client;
   const kimi = { apiKey: kimiKey, model: process.env.KIMI_MODEL?.trim() };
 

@@ -202,7 +202,7 @@ export const run = internalAction({
     const c = await ctx.runQuery(internal.launch.context, { launchId: args.launchId });
     if (!c) return;
     if (!c.product || !c.store) return fail("The product or the connected store is gone.");
-    const { launch, product, store, ads, rate, previousShopifyProductId, previousDiscountIds, isAdmin } = c;
+    const { launch, product, store, ads, rate, previousShopifyProductId, previousDiscountIds, isAdmin, provider } = c;
     const fullStore = launch.mode === "store" && isStoreStyle(launch.style);
     const facts = launch.facts as StoreFacts | undefined;
 
@@ -241,7 +241,7 @@ export const run = internalAction({
     let copy: LaunchCopy;
     let storeCopy: StoreCopy | undefined;
     try {
-      if (!process.env.ANTHROPIC_API_KEY) return fail("The AI isn't set up yet (missing ANTHROPIC_API_KEY).");
+      if (provider === "kimi" ? !process.env.KIMI_API_KEY : !process.env.ANTHROPIC_API_KEY) return fail(provider === "kimi" ? "Kimi isn't switched on yet. Pick Claude, or set KIMI_API_KEY." : "The AI isn't set up yet (missing ANTHROPIC_API_KEY).");
       // The owner's special requests go into every request's brief; the claim rules still apply to what comes back.
       const productFacts =
         launchFacts(product, ads, { language: launch.language, tone: launch.tone, price: launch.price }) +
@@ -251,7 +251,7 @@ export const run = internalAction({
 The store owner's special requests, in their words. Follow them wherever they fit this part of the store, unless they ask for something the rules above forbid (made-up reviews, numbers, guarantees or claims): ${launch.wishes}`
           : "");
       const writePage = async () => {
-        const message = await claudeClient().messages.parse({
+        const message = await claudeClient(provider).messages.parse({
           model: MODEL,
           max_tokens: 6000,
           system: LAUNCH_SYSTEM,
@@ -266,7 +266,7 @@ The store owner's special requests, in their words. Follow them wherever they fi
         const content = `${productFacts}\nStore name: ${launch.brandName}\nStore style: ${style.name} (${style.description})\n${storeFacts(facts)}\n\n${STORE_GUIDE}`;
         const writeStore = async (): Promise<StoreCopy | null> => {
           try {
-            const message = await claudeClient().messages.parse({
+            const message = await claudeClient(provider).messages.parse({
               model: MODEL,
               max_tokens: 10000,
               system,
@@ -278,7 +278,7 @@ The store owner's special requests, in their words. Follow them wherever they fi
             // A strict schema the API won't compile: ask for the same JSON as plain text (cleanStore checks every field).
             if (!(e instanceof Anthropic.BadRequestError && /grammar|schema/i.test(e.message))) throw e;
             console.warn("Launch: store schema rejected, retrying as plain JSON", e.message);
-            const message = await claudeClient().messages.create({
+            const message = await claudeClient(provider).messages.create({
               model: MODEL,
               max_tokens: 10000,
               system,
@@ -297,7 +297,7 @@ The store owner's special requests, in their words. Follow them wherever they fi
         // The product page's own copy (bundle cards, image rows, comparison table, tabs), for both themes.
         const writeProductPage = async (): Promise<unknown> => {
           try {
-            const message = await claudeClient().messages.parse({
+            const message = await claudeClient(provider).messages.parse({
               model: MODEL,
               max_tokens: 5000,
               system,
@@ -314,7 +314,7 @@ The store owner's special requests, in their words. Follow them wherever they fi
         const writeTimeline = async (): Promise<unknown> => {
           if (!mirror?.home?.includes("timeline")) return null;
           try {
-            const message = await claudeClient().messages.parse({
+            const message = await claudeClient(provider).messages.parse({
               model: MODEL,
               max_tokens: 1500,
               system,
@@ -333,7 +333,7 @@ ${TIMELINE_GUIDE}` }],
         const readDesign = async (): Promise<unknown> => {
           if (!launch.wishes) return null;
           try {
-            const message = await claudeClient().messages.parse({
+            const message = await claudeClient(provider).messages.parse({
               model: MODEL,
               max_tokens: 800,
               system: DESIGN_GUIDE,

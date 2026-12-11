@@ -34,6 +34,7 @@ export default defineSchema({
     subscriptionEventAt: v.optional(v.number()), // Stripe event.created (s) of the last applied change
     role: v.optional(v.string()), // "admin" | "user"
     avatarUrl: v.optional(v.string()),
+    aiModel: v.optional(v.string()), // "claude" (default) | "kimi": the AI that writes Launch and Builder pages (aiModel.ts)
   })
     .index("email", ["email"])
     .index("phone", ["phone"])

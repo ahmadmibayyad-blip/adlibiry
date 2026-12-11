@@ -7,6 +7,7 @@ import { effectivePlan, tierOf } from "./lib/billing";
 import { UNLIMITED, overQuota, proAllowance, type LaunchAllowance } from "./lib/launchQuota";
 import { MAX_AI_PHOTOS, aiPhotosReady } from "./lib/aiPhotos";
 import { suggestPrice } from "./lib/launchCopy";
+import { providerOf } from "./lib/aiProvider";
 import { bigBrandIn } from "./lib/productMatch";
 import { getLaunchProduct, type Launchable } from "./lib/launchProduct";
 import { missingStoreScopes } from "./lib/shopifyOAuth";
@@ -339,8 +340,9 @@ export const context = internalQuery({
     const previousDiscountIds = [...new Set(earlier.filter((l) => l._id !== launch._id && l.shopDomain === store.shopDomain).flatMap((l) => l.bundleDiscountIds ?? []))];
     // rate: store currency per USD, for the supplier cost we send to Shopify.
     // Admins see the AI provider's own error when a launch fails.
-    const isAdmin = (await ctx.db.get("users", launch.userId))?.role === "admin";
-    return { launch, product, store, ads, rate: await usdRate(ctx, store.currency ?? "USD"), previousShopifyProductId, previousDiscountIds, isAdmin };
+    const owner = await ctx.db.get("users", launch.userId);
+    const isAdmin = owner?.role === "admin";
+    return { launch, product, store, ads, rate: await usdRate(ctx, store.currency ?? "USD"), previousShopifyProductId, previousDiscountIds, isAdmin, provider: providerOf(owner) };
   },
 });
 
