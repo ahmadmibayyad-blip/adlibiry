@@ -34,6 +34,10 @@ export default function SalesPageStarter() {
   const [category, setCategory] = useState<PageCategory | "">("");
   const template = templateById(templateId ?? undefined);
   const lookAt = templateById(looking ?? undefined);
+  // Templates with a real example page (written once for a demo product), and the one being looked at.
+  const sampleIds = useQuery(api.templateSamples.ids, {});
+  const sample = useQuery(api.templateSamples.get, looking ? { templateId: looking } : "skip");
+  const [view, setView] = useState<"example" | "layout">("example");
   const shownTemplates = PAGE_TEMPLATES.filter((t) => t.kind === kind && (!category || t.categories.includes(category)));
   const [products, setProducts] = useState<PickedProduct[]>([]);
   // A link typed in the product box but not added with "Add": the button still works with it.
@@ -145,7 +149,7 @@ export default function SalesPageStarter() {
                         <div className="origin-top-left pointer-events-none" style={{ transform: "scale(0.9)", width: 300 }}>
                           <TemplatePreview template={t} label={false} />
                         </div>
-                        <span className="absolute bottom-1.5 right-1.5 rounded bg-background/90 px-1.5 py-0.5 text-[10px] font-medium">See the layout</span>
+                        <span className="absolute bottom-1.5 right-1.5 rounded bg-background/90 px-1.5 py-0.5 text-[10px] font-medium">{sampleIds?.includes(t.id) ? "See a real example" : "See the layout"}</span>
                       </button>
                       <button
                         type="button"
@@ -223,18 +227,36 @@ export default function SalesPageStarter() {
         {left !== null ? <span className="text-xs text-muted-foreground">{left} pages or changes left today</span> : null}
       </div>
       <Dialog open={!!lookAt} onOpenChange={(open) => !open && setLooking(null)}>
-        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogContent className={cn("max-h-[92vh] overflow-y-auto", sample ? "sm:max-w-4xl" : "max-w-md")}>
           <DialogHeader>
             <DialogTitle>{lookAt?.name}</DialogTitle>
             <DialogDescription>
-              The layout and colours of this template, section by section. A sketch: the AI writes the real text and chooses the photos for your product.
+              {sample
+                ? "A real example, written for a made-up demo product. Your page is written for your product, with its own text and photos."
+                : "The layout and colours of this template, section by section. A sketch: the AI writes the real text and chooses the photos for your product."}
             </DialogDescription>
           </DialogHeader>
           {lookAt ? (
             <div className="space-y-3">
-              <div className="flex justify-center rounded-lg border border-border overflow-hidden">
-                <TemplatePreview template={lookAt} />
-              </div>
+              {sample ? (
+                <div className="flex gap-2" role="group" aria-label="What to look at">
+                  {(["example", "layout"] as const).map((v) => (
+                    <Button key={v} type="button" size="sm" variant={view === v ? "secondary" : "outline"} aria-pressed={view === v} onClick={() => setView(v)}>
+                      {v === "example" ? "Real example" : "Layout"}
+                    </Button>
+                  ))}
+                </div>
+              ) : null}
+              {sample && view === "example" ? (
+                <>
+                  <iframe title={`Example of the ${lookAt.name} template`} sandbox="allow-scripts" srcDoc={sample.html} className="w-full h-[65vh] rounded-lg border border-border bg-white" />
+                  {sample.credits.length ? <p className="text-[11px] text-muted-foreground">Photos from Pexels.</p> : null}
+                </>
+              ) : (
+                <div className="flex justify-center rounded-lg border border-border overflow-hidden">
+                  <TemplatePreview template={lookAt} />
+                </div>
+              )}
               <ol className="list-decimal pl-5 text-xs text-muted-foreground space-y-0.5">
                 {lookAt.sections.map((x) => (
                   <li key={x}>{x}</li>

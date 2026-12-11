@@ -770,6 +770,13 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index("by_user", ["userId", "updatedAt"]),
   // One row per screenshot taken from a link (pageShots.ts), for the daily limit (lib/screenshots.ts LINK_SHOTS).
+  // Real example pages for the template picker (templateSamples.ts, written by templateSamplesAi.ts): one per template.
+  templateSamples: defineTable({
+    templateId: v.string(),
+    html: v.string(),
+    credits: v.optional(v.array(v.object({ photographer: v.string(), photographerUrl: v.string(), pexelsUrl: v.string() }))),
+    createdAt: v.string(),
+  }).index("by_template", ["templateId"]),
   pageShots: defineTable({ userId: v.id("users"), at: v.number(), host: v.string() }).index("by_user", ["userId", "at"]),
   // Public holidays per country and year from Nager.Date, for the selling calendar (sellingCalendar.ts).
   publicHolidays: defineTable({ country: v.string(), year: v.number(), days: v.array(v.object({ date: v.string(), name: v.string(), localName: v.string() })), fetchedAt: v.number() })
