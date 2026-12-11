@@ -6,6 +6,7 @@ import * as z from "zod/v4";
 import { ConvexError, v } from "convex/values";
 import { action } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { stableToken } from "./lib/authIdentity";
 import { claudeErrorMessage } from "./lib/claudeErrors";
 import { claudeClient } from "./lib/claudeClient";
 import { claimAiRequest } from "./lib/aiQuota";
@@ -36,7 +37,10 @@ export const read = action({
   handler: async (ctx, args): Promise<{ look: DesignWishes | null; message?: string }> => {
     const problem = screenshotProblem(args.images);
     if (problem) throw new ConvexError({ code: "BAD_REQUEST", message: problem });
-    if (!process.env.ANTHROPIC_API_KEY) throw new ConvexError({ code: "NOT_CONFIGURED", message: "AI isn't set up yet (missing ANTHROPIC_API_KEY)." });
+    // The AI the user picked on the Launch site (Claude or Kimi).
+    const identity = await ctx.auth.getUserIdentity();
+    const provider = identity ? await ctx.runQuery(internal.aiModel.forToken, { token: stableToken(identity) }) : "claude";
+    if (provider === "claude" && !process.env.ANTHROPIC_API_KEY) throw new ConvexError({ code: "NOT_CONFIGURED", message: "AI isn't set up yet (missing ANTHROPIC_API_KEY)." });
     await claimAiRequest(ctx);
     const content: Anthropic.ContentBlockParam[] = [
       ...args.images.map((p): Anthropic.ImageBlockParam => ({ type: "image", source: { type: "base64", media_type: p.mediaType as "image/jpeg", data: p.data } })),
@@ -44,7 +48,7 @@ export const read = action({
     ];
     let out: z.infer<typeof LookSchema> | null;
     try {
-      const message = await claudeClient().messages.parse({
+      const message = await claudeClient(provider).messages.parse({
         model: "claude-opus-5-5",
         max_tokens: 1500,
         system: SCREENSHOT_DESIGN_GUIDE,

@@ -4,6 +4,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAction, useQuery } from "convex/react";
 import { ExternalLink, LogOut, Rocket, Wand2, Wrench } from "lucide-react";
 import { api } from "@/convex/_generated/api.js";
+import AiModelPicker from "@/components/AiModelPicker.tsx";
 import Logo from "@/components/Logo.tsx";
 import { PageLoading } from "@/components/PageLoading.tsx";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar.tsx";
@@ -71,6 +72,7 @@ export default function ClonerLayout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            <AiModelPicker />
             <a
               href={mainUrl("/dashboard")}
               className="hidden sm:flex items-center gap-1.5 rounded-lg px-3 h-10 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"

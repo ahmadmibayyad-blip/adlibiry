@@ -31,6 +31,7 @@ import type * as affiliates from "../affiliates.js";
 import type * as agentRunner from "../agentRunner.js";
 import type * as agents from "../agents.js";
 import type * as ai from "../ai.js";
+import type * as aiModel from "../aiModel.js";
 import type * as aliexpress from "../aliexpress.js";
 import type * as aliexpressImage from "../aliexpressImage.js";
 import type * as apify from "../apify.js";
@@ -238,6 +239,7 @@ declare const fullApi: ApiFromModules<{
   agentRunner: typeof agentRunner;
   agents: typeof agents;
   ai: typeof ai;
+  aiModel: typeof aiModel;
   aliexpress: typeof aliexpress;
   aliexpressImage: typeof aliexpressImage;
   apify: typeof apify;

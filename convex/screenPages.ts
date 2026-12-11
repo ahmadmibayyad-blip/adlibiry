@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { stableToken } from "./lib/authIdentity";
+import { providerOf } from "./lib/aiProvider";
 import { byTier } from "./lib/billing";
 import { MAX_PAGE_PRODUCTS, SCREEN_PAGE_RUNS, pageTitle, type PageProduct } from "./lib/screenPage";
 import { LINK_SHOTS } from "./lib/screenshots";
@@ -179,7 +180,7 @@ export const context = internalQuery({
       const r = await ctx.db.get("importedProducts", id);
       if (r) products.push({ title: r.title, url: r.url, images: [r.imageUrl, ...r.images].filter(Boolean), ...(r.shownPrice ? { price: r.shownPrice } : {}) });
     }
-    return { page: p, products, isAdmin: user?.role === "admin" };
+    return { page: p, products, isAdmin: user?.role === "admin", provider: providerOf(user) };
   },
 });
 

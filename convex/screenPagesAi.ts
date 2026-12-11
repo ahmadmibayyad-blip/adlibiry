@@ -110,7 +110,7 @@ export const run = internalAction({
   handler: async (ctx, args): Promise<void> => {
     const c = await ctx.runQuery(internal.screenPages.context, { id: args.id });
     if (!c || c.page.status !== "making") return;
-    const { page, products, isAdmin } = c;
+    const { page, products, isAdmin, provider } = c;
     try {
       const images: Anthropic.ImageBlockParam[] = [];
       for (const id of page.imageIds) {
@@ -150,7 +150,7 @@ export const run = internalAction({
             : createPrompt(note, page.notes, products);
       // About 450 s for 16k tokens. Capped at 7 minutes with no retries, so with the photo searches (2 min at most) it
       // ends inside Convex's 10-minute action limit and a slow answer is saved as a failure instead of stopping mid-way.
-      const message = await claudeClient().messages.create(
+      const message = await claudeClient(provider).messages.create(
         {
           model: "claude-opus-5-5",
           max_tokens: 16000,
