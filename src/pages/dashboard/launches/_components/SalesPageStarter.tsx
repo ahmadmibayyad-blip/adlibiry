@@ -8,6 +8,7 @@ import { PAGE_KINDS, PAGE_KIND_LABELS, type PageKind } from "@/convex/lib/screen
 import { PAGE_CATEGORIES, PAGE_TEMPLATES, templateById, type PageCategory } from "@/convex/lib/pageTemplates.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Spinner } from "@/components/ui/spinner.tsx";
+import { MAX_PAGE_PRODUCTS } from "@/convex/lib/screenPage.ts";
 import PageProducts, { type PickedProduct } from "@/pages/dashboard/page-builder/PageProducts.tsx";
 import { errorMessage } from "@/lib/errorMessage.ts";
 import { cn } from "@/lib/utils.ts";
@@ -20,6 +21,7 @@ const ICONS: Record<PageKind, typeof Wand2> = { listicle: ListOrdered, advertori
 
 export default function SalesPageStarter() {
   const write = useAction(api.screenPagesAi.write);
+  const importLink = useAction(api.productImport.importLink);
   const mine = useQuery(api.screenPages.mine, {});
   const navigate = useNavigate();
   const [kind, setKind] = useState<PageKind>("listicle");
@@ -29,18 +31,27 @@ export default function SalesPageStarter() {
   const template = templateById(templateId ?? undefined);
   const shownTemplates = PAGE_TEMPLATES.filter((t) => t.kind === kind && (!category || t.categories.includes(category)));
   const [products, setProducts] = useState<PickedProduct[]>([]);
+  // A link typed in the product box but not added with "Add": the button still works with it.
+  const [pending, setPending] = useState("");
   const [notes, setNotes] = useState("");
   const [reviews, setReviews] = useState("");
   const [busy, setBusy] = useState(false);
   const left = mine ? Math.max(0, mine.limit - mine.used) : null;
 
   const start = async () => {
-    if (!products.length) return;
+    if (!products.length && !pending.trim()) return;
     setBusy(true);
     try {
+      let picked = products;
+      const raw = pending.trim();
+      if (raw && products.length < MAX_PAGE_PRODUCTS) {
+        const read = await importLink({ url: /^https?:\/\//i.test(raw) ? raw : `https://${raw}` });
+        if (!picked.some((p) => p.productId === read.productId)) picked = [...picked, read];
+        setProducts(picked);
+      }
       const r = await write({
         kind,
-        productIds: products.map((p) => p.productId),
+        productIds: picked.map((p) => p.productId),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         ...(reviews.trim() ? { reviewsUrl: reviews.trim() } : {}),
         ...(template ? { template: template.id } : {}),
@@ -154,6 +165,7 @@ export default function SalesPageStarter() {
       <PageProducts
         value={products}
         onChange={setProducts}
+        onPending={setPending}
         label="Product"
         optional={false}
         hint="AliExpress, your store or any store. The first product is the one the page sells; add more for a page that compares or bundles them. AliExpress links can take up to a minute."
@@ -186,7 +198,7 @@ export default function SalesPageStarter() {
         className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
       />
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" onClick={() => void start()} disabled={!products.length || busy || left === 0}>
+        <Button type="button" onClick={() => void start()} disabled={(!products.length && !pending.trim()) || busy || left === 0}>
           {busy ? <Spinner className="w-4 h-4 mr-2" /> : <Wand2 className="w-4 h-4 mr-2" />}
           Write the {PAGE_KIND_LABELS[kind].label.toLowerCase()}
         </Button>
