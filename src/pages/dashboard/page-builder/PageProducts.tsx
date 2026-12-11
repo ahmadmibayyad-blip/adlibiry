@@ -21,15 +21,22 @@ export default function PageProducts({
   label = "Products",
   optional = true,
   hint,
+  onPending,
 }: {
   value: PickedProduct[];
   onChange: (products: PickedProduct[]) => void;
   label?: string;
   optional?: boolean;
   hint?: string;
+  /** The link typed in the box and not added yet (empty after Add), so a page can read it when its own button is pressed. */
+  onPending?: (link: string) => void;
 }) {
   const importLink = useAction(api.productImport.importLink);
-  const [link, setLink] = useState("");
+  const [link, setLinkText] = useState("");
+  const setLink = (text: string) => {
+    setLinkText(text);
+    onPending?.(text);
+  };
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
