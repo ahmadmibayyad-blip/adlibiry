@@ -229,6 +229,7 @@ Vercel runs `convex deploy` on every push to `main`, so merging a PR ships both 
   3 homepages, by category) give the brief a section order and a look (`templateBrief`, saved as `screenPages.template`). They follow common DTC
   page structures modeled on Sternify's gallery, with our own names and looks: never a real brand's name, colours or signature design (a test checks
   the names). Proof sections (experts, awards, studies, stats, founder) only use facts the product or the notes give.
+  The picker draws each template (`TemplatePreview.tsx`, blocks and colours from `lib/templatePreview.ts`: `previewBlocks` reads the section sentences, `PALETTES` one per template id, a test checks every template has one) as a layout sketch with a larger view and "Use this template".
 - Reviews from any link (Launch's Reviews box, Relaunch, Sales page from a link): `lib/pageReviews.ts` readReviews takes up to 3 links: AliExpress
   through its reviews API, any other page (Amazon, another store, Temu…) through `lib/anyReviews.ts`: schema.org JSON-LD, Judge.me's rendered widget,
   else Claude Haiku copies reviews from the page text and only those whose words are on the page are kept (`verifiedFromText`). Every review keeps

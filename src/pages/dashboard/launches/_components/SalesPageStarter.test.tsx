@@ -15,6 +15,20 @@ vi.mock("convex/react", async () => {
 });
 
 describe("Sales page from a link", () => {
+  it("shows how a template looks and picks it from there", () => {
+    render(
+      <MemoryRouter>
+        <SalesPageStarter />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Start from a template/ }));
+    fireEvent.click(screen.getByRole("button", { name: "See how Proof listicle looks" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getAllByRole("img", { name: /Layout of the Proof listicle template/ }).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Use this template" }));
+    expect(screen.getByRole("button", { name: /Template: Proof listicle/ })).toBeInTheDocument();
+  });
+
   it("writes the page from a link that was typed but not added with the Add button", async () => {
     render(
       <MemoryRouter>
