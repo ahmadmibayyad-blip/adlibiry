@@ -193,6 +193,8 @@ import type * as storeToolsData from "../storeToolsData.js";
 import type * as stores from "../stores.js";
 import type * as studio from "../studio.js";
 import type * as submittedAds from "../submittedAds.js";
+import type * as templateSamples from "../templateSamples.js";
+import type * as templateSamplesAi from "../templateSamplesAi.js";
 import type * as transcripts from "../transcripts.js";
 import type * as transcriptsAi from "../transcriptsAi.js";
 import type * as trends from "../trends.js";
@@ -398,6 +400,8 @@ declare const fullApi: ApiFromModules<{
   stores: typeof stores;
   studio: typeof studio;
   submittedAds: typeof submittedAds;
+  templateSamples: typeof templateSamples;
+  templateSamplesAi: typeof templateSamplesAi;
   transcripts: typeof transcripts;
   transcriptsAi: typeof transcriptsAi;
   trends: typeof trends;

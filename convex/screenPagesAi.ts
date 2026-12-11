@@ -11,9 +11,10 @@ import { claudeClient } from "./lib/claudeClient";
 import { claimAiRequest } from "./lib/aiQuota";
 import { MAX_NOTES, SCREEN_PAGE_SYSTEM, WRITE_PAGE_SYSTEM, createPrompt, editPrompt, extractHtml, isPageKind, reviewsBrief, writePrompt } from "./lib/screenPage";
 import { readReviews, reviewLinks } from "./lib/pageReviews";
+import { aliexpressId } from "./lib/supplierReviews";
 import { templateBrief, templateById } from "./lib/pageTemplates";
 import { partsNote, screenshotProblem } from "./lib/screenshots";
-import { pexelsSearchUrl, pickPhoto, placeholders, withPhotos, type PhotoCredit } from "./lib/pexels";
+import { realPhotos } from "./lib/realPhotos";
 
 // Screenshot to page: create() keeps the screenshot parts in Convex storage and starts run(), which asks
 // Claude for the page; edit() asks for a change to a page. The page shows progress from screenPages.get.
@@ -98,33 +99,6 @@ export const edit = action({
   },
 });
 
-/** The page's placeholder photos swapped for matching Pexels photos (lib/pexels.ts); as it was without PEXELS_API_KEY. */
-async function realPhotos(html: string): Promise<{ html: string; credits: PhotoCredit[] }> {
-  const key = process.env.PEXELS_API_KEY?.trim();
-  const wanted = placeholders(html).slice(0, 12);
-  if (!key || !wanted.length) return { html, credits: [] };
-  const used = new Set<number>();
-  const photos = new Map<string, string>();
-  const credits: PhotoCredit[] = [];
-  for (const p of wanted) {
-    try {
-      const res = await fetch(pexelsSearchUrl(p), { headers: { Authorization: key }, signal: AbortSignal.timeout(10_000) });
-      if (!res.ok) {
-        console.warn("Pexels:", res.status);
-        if (res.status === 429 || res.status === 401) break; // out of searches this hour, or a bad key
-        continue;
-      }
-      const picked = pickPhoto(await res.json().catch(() => null), p, used);
-      if (!picked) continue;
-      photos.set(p.url, picked.src);
-      if (!credits.some((c) => c.photographerUrl === picked.credit.photographerUrl)) credits.push(picked.credit);
-    } catch {
-      // keep this placeholder
-    }
-  }
-  return { html: withPhotos(html, photos), credits };
-}
-
 const templateBriefFor = (id: string) => {
   const t = templateById(id);
   return t ? templateBrief(t) : undefined;
@@ -157,8 +131,10 @@ export const run = internalAction({
       const note = kind ? "" : partsNote(images.length);
       // A new sales page quotes the real reviews from its reviews box, each with its source; never made-up ones.
       let reviews = "";
-      if (kind && !page.html && page.reviewsUrl) {
-        const found = await readReviews(reviewLinks(page.reviewsUrl), 8);
+      // With no link of its own, an AliExpress product's own listing (real buyers of the same product).
+      const reviewsFrom = page.reviewsUrl || products.find((p) => aliexpressId(p.url))?.url;
+      if (kind && !page.html && reviewsFrom) {
+        const found = await readReviews(reviewLinks(reviewsFrom), 8);
         if (found) {
           reviews = reviewsBrief(
             found.items.map((r) => ({ name: r.name, rating: r.rating, text: r.text, source: r.source || "AliExpress" })),

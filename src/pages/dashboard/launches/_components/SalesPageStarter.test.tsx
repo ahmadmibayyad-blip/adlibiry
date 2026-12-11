@@ -8,7 +8,13 @@ const write = vi.fn(async (_: unknown) => ({ id: "pg1" }));
 vi.mock("convex/react", async () => {
   const { getFunctionName } = await import("convex/server");
   return {
-    useQuery: () => ({ limit: 200, used: 1 }),
+    useQuery: (ref: unknown, args: unknown) => {
+      if (args === "skip") return undefined;
+      const name = getFunctionName(ref as never);
+      if (name === "templateSamples:ids") return ["proof-listicle"];
+      if (name === "templateSamples:get") return { html: "<h1>Example</h1>", credits: [] };
+      return { limit: 200, used: 1 };
+    },
     useMutation: () => vi.fn(),
     useAction: (ref: unknown) => ({ "productImport:importLink": importLink, "screenPagesAi:write": write } as Record<string, unknown>)[getFunctionName(ref as never)] ?? vi.fn(),
   };
@@ -24,6 +30,9 @@ describe("Sales page from a link", () => {
     fireEvent.click(screen.getByRole("button", { name: /Start from a template/ }));
     fireEvent.click(screen.getByRole("button", { name: "See how Proof listicle looks" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+    // The template has a real example: shown first, with the layout one click away.
+    expect(screen.getByTitle("Example of the Proof listicle template")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Layout" }));
     expect(screen.getAllByRole("img", { name: /Layout of the Proof listicle template/ }).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Use this template" }));
     expect(screen.getByRole("button", { name: /Template: Proof listicle/ })).toBeInTheDocument();
