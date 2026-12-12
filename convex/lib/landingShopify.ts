@@ -26,6 +26,17 @@ export function withDoctype(html: string): string {
   return `<!DOCTYPE html>\n${html.replace(/^\s*<!doctype[^>]*>\s*/i, "")}`;
 }
 
+/**
+ * The page as a fragment for a page body in the theme's own layout (when Shopify won't take the landing layout):
+ * the document wrapper, title and meta tags gone; the head's fonts, styles and scripts kept in front of the body.
+ * shortcut: the theme's header and footer still show around it, and its CSS can touch the page.
+ */
+export function inlineBody(html: string): string {
+  const head = /<head\b[^>]*>([\s\S]*?)<\/head>/i.exec(html)?.[1] ?? "";
+  const body = /<body\b[^>]*>([\s\S]*?)<\/body>/i.exec(html)?.[1] ?? html.replace(/^\s*<!doctype[^>]*>\s*/i, "").replace(/<\/?(html|head|body)\b[^>]*>/gi, "");
+  return (head.replace(/<title\b[\s\S]*?<\/title>|<meta\b[^>]*>/gi, "").trim() + "\n" + body.trim()).trim();
+}
+
 // ── Links that go nowhere get the store's pages ──
 
 export type DeadLink = { i: number; text: string; area: "menu" | "footer" | "page" };

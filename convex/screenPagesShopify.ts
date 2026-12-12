@@ -17,6 +17,7 @@ import {
   TEMPLATE_STEPS,
   deadLinks,
   homeTemplate,
+  inlineBody,
   isLandingHome,
   linksPrompt,
   pickedLinks,
@@ -173,15 +174,19 @@ export const publish = action({
     // 1. The landing files in the live theme (added or brought up to date), before any page uses them.
     const { main, theme, file } = await mainTheme(shop, token, [...Object.keys(LANDING_FILES), HOME_FILE]);
     const stale = Object.fromEntries(Object.entries(LANDING_FILES).filter(([name, content]) => file(name) !== content));
+    // Shopify often refuses theme-file writes (public apps need its approval for write_themes): then the page goes
+    // out as a normal page in the theme's own layout, so Publish still works without any manual steps.
+    let plain = false;
     if (Object.keys(stale).length) {
       const refused = await upsert(shop, token, theme.id, stale);
-      if (refused) {
-        console.warn("Publish page: landing files not added", shop, refused);
-        throw new ConvexError({ code: "TEMPLATE_NEEDED", message: TEMPLATE_STEPS, files: LANDING_FILES });
+      // Files added by hand count even when they differ a little from ours.
+      if (refused && Object.keys(LANDING_FILES).some((name) => file(name) === undefined)) {
+        console.warn("Publish page: landing files not added, publishing as a plain page", shop, refused);
+        plain = true;
       }
     }
     const homeNow = file(HOME_FILE);
-    if (args.asHome && homeNow === undefined) {
+    if (args.asHome && !plain && homeNow === undefined) {
       throw new ConvexError({ code: "OLD_THEME", message: "Your theme's home page isn't a JSON template (an older theme), so the landing page can't replace it. Publish it as a page instead." });
     }
 
@@ -191,7 +196,9 @@ export const publish = action({
     const { html, linked } = await linkToStore(shop, token, page.html, hosts);
 
     // 3. The page: the same one again when it was published to this store before.
-    const fields = { title: page.title, body: withDoctype(html), templateSuffix: LANDING_TEMPLATE_SUFFIX, isPublished: true };
+    const fields = plain
+      ? { title: page.title, body: inlineBody(html), isPublished: true }
+      : { title: page.title, body: withDoctype(html), templateSuffix: LANDING_TEMPLATE_SUFFIX, isPublished: true };
     let made: { id: string; handle: string } | null = null;
     let updated = false;
     if (page.shopify?.shopDomain === shop) {
@@ -208,7 +215,9 @@ export const publish = action({
     // 4. The home page: the theme's own template is kept first (never a landing page's), then points at this page.
     let home = !!(page.shopify?.home && page.shopify.shopDomain === shop);
     let note: string | undefined;
-    if (args.asHome) {
+    if (plain) {
+      note = `Shopify didn't let AdSpy add its full-page layout to your theme, so the page was published as a normal page inside your theme's header and footer${args.asHome ? " (it can't be your home page that way: pick it in Online Store → Themes → Customize)" : ""}.`;
+    } else if (args.asHome) {
       if (homeNow && !isLandingHome(homeNow)) await ctx.runMutation(internal.screenPages.saveHomeBackup, { userId, shopDomain: shop, themeId: theme.id, content: homeNow });
       else if (!(await ctx.runQuery(internal.screenPages.homeBackup, { shopDomain: shop, themeId: theme.id }))) {
         note = "The theme's earlier home page wasn't saved by AdSpy, so Restore won't be able to bring it back.";
