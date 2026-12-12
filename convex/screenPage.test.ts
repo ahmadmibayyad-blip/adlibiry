@@ -64,6 +64,12 @@ describe("landing page in Shopify", () => {
     );
   });
 
+  it("turns a whole document into a page body for the theme's own layout", async () => {
+    const { inlineBody } = await import("./lib/landingShopify");
+    const out = inlineBody('<!DOCTYPE html><html lang="da"><head><meta charset="utf-8"><title>X</title><script src="https://cdn.tailwindcss.com"></script></head><body class="a"><h1>Hej</h1></body></html>');
+    expect(out).toBe('<script src="https://cdn.tailwindcss.com"></script>\n<h1>Hej</h1>');
+  });
+
   it("keeps store links on the store and the page's doctype as the layout expects", async () => {
     const { storePath, withDoctype, pickedLinks } = await import("./lib/landingShopify");
     expect(storePath("https://mystore.com/collections/a?x=1", ["mystore.com"])).toBe("/collections/a?x=1");

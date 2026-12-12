@@ -360,15 +360,28 @@ describe("publish to Shopify", () => {
     expect((await me.query(api.screenPages.get, { id }))?.shopify?.home).toBe(false);
   });
 
-  it("shows the files to add when Shopify won't let the app, and needs a store", async () => {
+  it("publishes a plain page without the landing layout when Shopify won't let the app write theme files, and needs a store", async () => {
     const { me, id } = await readyPage();
     const calls: Call[] = [];
     stubShopify(calls, { refuse: true });
-    await expect(me.action(api.screenPagesShopify.publish, { id })).rejects.toThrow(/add them once yourself/);
-    expect(calls.some((c) => c.query.includes("pageCreate"))).toBe(false); // no page that would show without its layout
+    const r = await me.action(api.screenPagesShopify.publish, { id });
+    expect(r.note).toMatch(/normal page/);
+    const create = calls.find((c) => c.query.includes("pageCreate"));
+    expect(JSON.stringify(create?.variables)).not.toMatch(/templateSuffix|DOCTYPE/i);
 
     const noStore = await readyPage(false);
     await expect(noStore.me.action(api.screenPagesShopify.publish, { id: noStore.id })).rejects.toThrow(/Connect your Shopify store/);
+  });
+
+  it("keeps the landing layout when the files were added by hand (even slightly different) and Shopify refuses writes", async () => {
+    const { me, id } = await readyPage();
+    const { LANDING_FILES } = await import("./lib/landingShopify");
+    const byHand = Object.fromEntries(Object.entries(LANDING_FILES).map(([n, c]) => [n, c + "\n"]));
+    const calls: Call[] = [];
+    stubShopify(calls, { refuse: true, files: byHand });
+    const r = await me.action(api.screenPagesShopify.publish, { id });
+    expect(r.note).toBeUndefined();
+    expect(JSON.stringify(calls.find((c) => c.query.includes("pageCreate"))?.variables)).toMatch(/templateSuffix/);
   });
 
   it("warns when Shopify strips the page's styling code", async () => {
